@@ -154,6 +154,39 @@ def render_realtime_tab(stocks_df, sel):
             st.write(f"• {t}")
             st.caption(l)
 
+def run_auto_optimizer(df_raw: pd.DataFrame):
+    weight_presets = {
+        "균형형(10/10/10/10/10)": {'ma': 10, 'ichi': 10, 'rsi': 10, 'macd': 10, 'bb': 10},
+        "추세돌파형(이평·일목강화)": {'ma': 15, 'ichi': 15, 'rsi': 5, 'macd': 10, 'bb': 5},
+        "모멘텀형(RSI·MACD강화)": {'ma': 5, 'ichi': 5, 'rsi': 15, 'macd': 15, 'bb': 10},
+        "눌림목반등형(볼밴·RSI강화)": {'ma': 10, 'ichi': 5, 'rsi': 15, 'macd': 5, 'bb': 15},
+    }
+    results = []
+    for p_name, w in weight_presets.items():
+        df_scored = calc_scores(df_raw, w)
+        for entry_s in:
+            for hold_d in:
+                for tp_p, sl_p in [(6.0, 3.0), (8.0, 4.0), (10.0, 5.0)]:
+                    t_df = run_backtest(df_scored, entry_s, hold_d, tp_p, sl_p)
+                    if len(t_df) >= 8:
+                        win_rate = (len(t_df[t_df['수익률(%)'] > 0]) / len(t_df)) * 100
+                        cum_ret = ((1 + t_df['수익률(%)'] / 100).prod() - 1) * 100
+                        avg_ret = t_df['수익률(%)'].mean()
+                        results.append({
+                            "전략유형": p_name,
+                            "진입점수": entry_s,
+                            "보유일": hold_d,
+                            "익절/손절": f"+{tp_p}% / -{sl_p}%",
+                            "매매횟수": len(t_df),
+                            "승률(%)": round(win_rate, 1),
+                            "평균수익(%)": round(avg_ret, 2),
+                            "2년누적(%)": round(cum_ret, 1)
+                        })
+    if not results:
+        return pd.DataFrame()
+    res_df = pd.DataFrame(results)
+    return res_df.sort_values(by=["2년누적(%)", "승률(%)"], ascending=False).head(5)
+
 def render_backtest_tab(stocks_df, sel):
     c1, c2 = st.columns(2)
     w_ma = c1.slider("이동평균선 배점", 0, 20, st.session_state['w']['ma'])
@@ -170,7 +203,11 @@ def render_backtest_tab(stocks_df, sel):
     tp_p = m1.slider("익절 목표(%)", 2.0, 25.0, 8.0, 0.5)
     sl_p = m2.slider("손절 제한(%)", 1.0, 15.0, 4.0, 0.5)
 
-    if st.button("🧪 과거 2년 백테스트 실행", type="primary", use_container_width=True):
+    col_btn1, col_btn2 = st.columns(2)
+    run_manual = col_btn1.button("🧪 현재 설정 백테스트", type="primary", use_container_width=True)
+    run_auto = col_btn2.button("🤖 AI 최적 세팅 찾기 (TOP 5)", use_container_width=True)
+
+    if run_manual:
         if not sel:
             st.warning("먼저 맨 위에서 종목을 선택해 주세요!")
             return
@@ -190,6 +227,23 @@ def render_backtest_tab(stocks_df, sel):
             t_df['누적자산'] = 100 * (1 + t_df['수익률(%)'] / 100).cumprod()
             st.line_chart(t_df.set_index('매도일')['누적자산'])
             st.dataframe(t_df.drop(columns=['누적자산']), use_container_width=True)
+
+    if run_auto:
+        if not sel:
+            st.warning("먼저 맨 위에서 종목을 선택해 주세요!")
+            return
+        row = stocks_df[stocks_df['Display'] == sel].iloc[0]
+        with st.spinner(f"'{row['Name']}' 72가지 전략 조합 자동 탐색 중..."):
+            raw_df = get_chart_data(row['Code'], 800)
+            top5_df = run_auto_optimizer(raw_df)
+        st.divider()
+        st.subheader(f"🏆 '{row['Name']}' 과거 2년 최적 세팅 TOP 5")
+        if top5_df.empty:
+            st.warning("최소 8회 이상 매매가 발생한 유효 전략이 없습니다.")
+        else:
+            st.dataframe(top5_df, use_container_width=True)
+            st.caption("표에서 1등으로 나온 전략유형, 진입점수, 보유일, 익절/손절 값을 위 슬라이더에 맞추면 실시간 분석에도 그대로 적용됩니다.")
+
 
 st.title("📈 1~2주 단기 스윙 AI & 백테스트")
 stocks_df = get_krx_stocks()
