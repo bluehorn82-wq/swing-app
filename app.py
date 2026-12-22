@@ -201,3 +201,21 @@ with tab2:
 
     if st.button("🧪 과거 2년 백테스트 실행", type="primary", use_container_width=True):
         if not sel:
+st.warning("먼저 맨 위에서 종목을 선택해 주세요!")
+else:
+row = stocks_df[stocks_df['Display'] == sel].iloc[0]
+with st.spinner(f"'{row['Name']}' 과거 2년 시뮬레이션 중..."):
+df_bt = calc_scores(get_chart_data(row['Code'], 800), st.session_state['w'])
+t_df = run_backtest(df_bt, entry_s, hold_d, tp_p, sl_p)
+st.divider()
+if t_df.empty:
+st.warning("조건을 만족한 매수 신호가 없습니다. 진입 기준 점수를 낮춰보세요.")
+else:
+k1, k2, k3, k4 = st.columns(4)
+k1.metric("매매 횟수", f"{len(t_df)}회")
+k2.metric("승률", f"{(len(t_df[t_df['수익률(%)'] > 0]) / len(t_df)) * 100:.1f}%")
+k3.metric("평균 수익", f"{t_df['수익률(%)'].mean():+.2f}%")
+k4.metric("2년 누적", f"{((1 + t_df['수익률(%)'] / 100).prod() - 1) * 100:+.1f}%")
+t_df['누적자산'] = 100 * (1 + t_df['수익률(%)'] / 100).cumprod()
+st.line_chart(t_df.set_index('매도일')['누적자산'])
+st.dataframe(t_df.drop(columns=['누적자산']), use_container_width=True)
