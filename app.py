@@ -2,6 +2,7 @@ import streamlit as st
 import FinanceDataReader as fdr
 import yfinance as yf
 import pandas as pd
+import numpy as np
 import urllib.request
 import urllib.parse
 import xml.etree.ElementTree as ET
@@ -12,8 +13,7 @@ from google import genai
 # ==========================================
 # 1. 페이지 설정 및 API 키
 # ==========================================
-st.set_page_config(page_title="단기 스윙 AI 분석기", page_icon="📈", layout="centered")
-
+st.set_page_config(page_title="단기 스윙 AI & 백테스트", page_icon="📈", layout="centered")
 GEMINI_API_KEY = st.secrets.get("GEMINI_API_KEY", "")
 
 # ==========================================
@@ -26,31 +26,37 @@ def get_krx_stocks():
     return df_krx[['Name', 'Code', 'Display']]
 
 # ==========================================
-# 3. 차트 · 거시경제 · 뉴스 AI 분석 함수
+# 3. 공통 차트 지표 및 일별 점수 계산 함수
 # ==========================================
-def analyze_chart(ticker: str):
-    start_date = (datetime.now() - timedelta(days=200)).strftime('%Y-%m-%d')
+@st.cache_data(ttl=3600)
+def load_and_calc_indicators(ticker: str, days: int = 800):
+    start_date = (datetime.now() - timedelta(days=days)).strftime('%Y-%m-%d')
     df = fdr.DataReader(ticker, start_date).copy()
     
+    # (1) 이동평균선
     df['MA5'] = df['Close'].rolling(window=5).mean()
     df['MA20'] = df['Close'].rolling(window=20).mean()
     
+    # (2) RSI (14일)
     delta = df['Close'].diff()
     gain = delta.clip(lower=0).ewm(alpha=1/14, adjust=False).mean()
     loss = (-delta.clip(upper=0)).ewm(alpha=1/14, adjust=False).mean()
     df['RSI'] = 100 - (100 / (1 + (gain / loss)))
     
+    # (3) MACD (12, 26, 9)
     ema12 = df['Close'].ewm(span=12, adjust=False).mean()
     ema26 = df['Close'].ewm(span=26, adjust=False).mean()
     df['MACD'] = ema12 - ema26
     df['MACD_Signal'] = df['MACD'].ewm(span=9, adjust=False).mean()
     df['MACD_Hist'] = df['MACD'] - df['MACD_Signal']
     
+    # (4) 볼린저밴드 (20일, 2표준편차)
     df['BB_Mid'] = df['MA20']
     std20 = df['Close'].rolling(window=20).std()
     df['BB_Upper'] = df['BB_Mid'] + (std20 * 2)
     df['BB_Lower'] = df['BB_Mid'] - (std20 * 2)
     
+    # (5) 일목균형표
     high9, low9 = df['High'].rolling(9).max(), df['Low'].rolling(9).min()
     df['Tenkan'] = (high9 + low9) / 2
     high26, low26 = df['High'].rolling(26).max(), df['Low'].rolling(26).min()
@@ -58,40 +64,44 @@ def analyze_chart(ticker: str):
     high52, low52 = df['High'].rolling(52).max(), df['Low'].rolling(52).min()
     df['SpanA'] = ((df['Tenkan'] + df['Kijun']) / 2).shift(26)
     df['SpanB'] = ((high52 + low52) / 2).shift(26)
+    
+    return df
 
-    curr, prev = df.iloc[-1], df.iloc[-2]
-    score, reasons = 0, []
+def calc_daily_chart_scores(df: pd.DataFrame, weights: dict):
+    """사용자 설정 가중치(weights)를 반영하여 전체 기간 일별 차트 점수 계산"""
+    w_ma = weights['ma']
+    w_ichi = weights['ichi']
+    w_rsi = weights['rsi']
+    w_macd = weights['macd']
+    w_bb = weights['bb']
 
-    if curr['Close'] > curr['MA20'] and curr['MA5'] > curr['MA20']:
-        score += 10; reasons.append("이평선 정배열(5일>20일)")
-    elif curr['Close'] > curr['MA20']:
-        score += 5; reasons.append("20일선 상회")
+    # 벡터화 점수 계산
+    s_ma = np.where((df['Close'] > df['MA20']) & (df['MA5'] > df['MA20']), w_ma,
+           np.where(df['Close'] > df['MA20'], w_ma * 0.5, 0))
 
-    cloud_top = max(curr['SpanA'], curr['SpanB'])
-    if curr['Close'] > cloud_top and curr['Tenkan'] > curr['Kijun']:
-        score += 10; reasons.append("일목 구름대 돌파 & 호전")
-    elif curr['Close'] > cloud_top:
-        score += 6; reasons.append("일목 구름대 상단 위치")
+    cloud_top = np.maximum(df['SpanA'], df['SpanB'])
+    s_ichi = np.where((df['Close'] > cloud_top) & (df['Tenkan'] > df['Kijun']), w_ichi,
+             np.where(df['Close'] > cloud_top, w_ichi * 0.6, 0))
 
-    if 45 <= curr['RSI'] <= 65:
-        score += 10; reasons.append(f"RSI 최적 모멘텀({curr['RSI']:.1f})")
-    elif curr['RSI'] < 35 and curr['RSI'] > prev['RSI']:
-        score += 8; reasons.append(f"RSI 과매도 반등({curr['RSI']:.1f})")
-    elif curr['RSI'] > 75:
-        score += 2; reasons.append(f"RSI 단기 과열 주의({curr['RSI']:.1f})")
+    rsi_prev = df['RSI'].shift(1)
+    s_rsi = np.where((df['RSI'] >= 45) & (df['RSI'] <= 65), w_rsi,
+            np.where((df['RSI'] < 35) & (df['RSI'] > rsi_prev), w_rsi * 0.8,
+            np.where(df['RSI'] > 75, w_rsi * 0.2, 0)))
 
-    if curr['MACD_Hist'] > 0 and curr['MACD_Hist'] > prev['MACD_Hist']:
-        score += 10; reasons.append("MACD 상승 추세 강화")
-    elif curr['MACD_Hist'] > prev['MACD_Hist']:
-        score += 6; reasons.append("MACD 오실레이터 반등")
+    macd_prev = df['MACD_Hist'].shift(1)
+    s_macd = np.where((df['MACD_Hist'] > 0) & (df['MACD_Hist'] > macd_prev), w_macd,
+             np.where(df['MACD_Hist'] > macd_prev, w_macd * 0.6, 0))
 
-    if curr['BB_Mid'] < curr['Close'] < curr['BB_Upper']:
-        score += 10; reasons.append("볼린저밴드 상단 영역 순항")
-    elif curr['Close'] <= curr['BB_Lower']:
-        score += 6; reasons.append("볼린저밴드 하단 지지 테스트")
+    s_bb = np.where((df['Close'] > df['BB_Mid']) & (df['Close'] < df['BB_Upper']), w_bb,
+           np.where(df['Close'] <= df['BB_Lower'], w_bb * 0.6, 0))
 
-    return score, reasons, curr['Close'], df
+    df = df.copy()
+    df['Chart_Score'] = np.round(s_ma + s_ichi + s_rsi + s_macd + s_bb, 1)
+    return df
 
+# ==========================================
+# 4. 실시간 분석용 보조 함수 (거시경제 + 뉴스 AI)
+# ==========================================
 def analyze_macro():
     data = yf.download(['^IXIC', '^TNX', 'KRW=X'], period='5d', progress=False)['Close']
     score, reasons = 10, []
@@ -159,10 +169,71 @@ def analyze_news_with_ai(stock_name: str):
         return 15, f"AI 분석 오류: {e}", links[:4]
 
 # ==========================================
-# 4. 웹앱 UI 화면 구성
+# 5. 백테스트 시뮬레이션 엔진
 # ==========================================
-st.title("📈 1~2주 단기 스윙 AI 분석기")
-st.caption("차트 5대 지표(50%) + 미국장/채권/환율(20%) + 실시간 뉴스 AI(30%)")
+def run_backtest(df: pd.DataFrame, entry_score: float, hold_days: int, tp_pct: float, sl_pct: float):
+    """
+    종가 기준 매수 진입 후, 보유 기간(hold_days) 내에:
+    - 장중 고가가 익절가(+tp_pct%) 도달 시 익절
+    - 장중 저가가 손절가(-sl_pct%) 도달 시 손절
+    - 둘 다 아니면 hold_days째 종가에 청산 (중복 포지션 진입 방지)
+    """
+    df = df.dropna(subset=['SpanB', 'Chart_Score']).reset_index()
+    trades = []
+    i = 0
+    n = len(df)
+    
+    while i < n - 1:
+        if df.loc[i, 'Chart_Score'] >= entry_score:
+            entry_date = df.loc[i, 'Date']
+            entry_price = df.loc[i, 'Close']
+            tp_price = entry_price * (1 + tp_pct / 100)
+            sl_price = entry_price * (1 - sl_pct / 100)
+            
+            exit_date = None
+            exit_price = None
+            exit_reason = "기간만료"
+            exit_idx = min(i + hold_days, n - 1)
+            
+            for j in range(i + 1, exit_idx + 1):
+                # 손절 먼저 체크 (보수적 시뮬레이션)
+                if df.loc[j, 'Low'] <= sl_price:
+                    exit_date = df.loc[j, 'Date']
+                    exit_price = sl_price
+                    exit_reason = f"손절(-{sl_pct}%)"
+                    exit_idx = j
+                    break
+                elif df.loc[j, 'High'] >= tp_price:
+                    exit_date = df.loc[j, 'Date']
+                    exit_price = tp_price
+                    exit_reason = f"익절(+{tp_pct}%)"
+                    exit_idx = j
+                    break
+            
+            if exit_date is None:
+                exit_date = df.loc[exit_idx, 'Date']
+                exit_price = df.loc[exit_idx, 'Close']
+                
+            # 수수료+세금 약 0.2% 차감
+            ret_pct = ((exit_price / entry_price) - 1) * 100 - 0.2
+            trades.append({
+                "매수일": entry_date.strftime('%Y-%m-%d'),
+                "매수가": int(entry_price),
+                "매도일": exit_date.strftime('%Y-%m-%d'),
+                "매도가": int(exit_price),
+                "사유": exit_reason,
+                "수익률(%)": round(ret_pct, 2)
+            })
+            i = exit_idx + 1 # 청산 다음날부터 다시 탐색
+        else:
+            i += 1
+            
+    return pd.DataFrame(trades)
+
+# ==========================================
+# 6. 메인 UI (탭 1: 실시간 분석 / 탭 2: 백테스트)
+# ==========================================
+st.title("📈 1~2주 단기 스윙 AI & 백테스트")
 
 try:
     stocks_df = get_krx_stocks()
@@ -170,48 +241,21 @@ except Exception as e:
     st.error(f"종목 리스트 로딩 실패: {e}")
     st.stop()
 
+# 상단 공통 종목 선택창
 selected_display = st.selectbox(
-    "분석할 종목명을 입력하거나 선택하세요:",
+    "분석 및 검증할 종목명을 입력하거나 선택하세요:",
     options=stocks_df['Display'].tolist(),
     index=None,
-    placeholder="예: 삼성전자, 한화에어로스페이스..."
+    placeholder="예: 삼성전자, SK하이닉스, 한화에어로스페이스..."
 )
 
-if st.button("🔍 매수/매도 타이밍 분석 실행", type="primary", use_container_width=True):
-    if not selected_display:
-        st.warning("먼저 종목을 선택해 주세요!")
-    else:
-        row = stocks_df[stocks_df['Display'] == selected_display].iloc[0]
-        stock_name, ticker = row['Name'], row['Code']
-        
-        with st.spinner(f"'{stock_name}'의 차트, 미국장, 최신 뉴스를 분석하는 중..."):
-            chart_score, chart_reasons, close_price, df = analyze_chart(ticker)
-            macro_score, macro_reasons = analyze_macro()
-            news_score, news_summary, top_links = analyze_news_with_ai(stock_name)
-            total_pct = chart_score + macro_score + news_score
+# 세션 상태에 가중치 기본값 저장 (백테스트에서 수정 시 실시간 분석에도 즉시 반영)
+if 'weights' not in st.session_state:
+    st.session_state['weights'] = {'ma': 10, 'ichi': 10, 'rsi': 10, 'macd': 10, 'bb': 10}
 
-        st.divider()
-        col1, col2 = st.columns(2)
-        col1.metric("현재가", f"{close_price:,.0f}원")
-        col2.metric("최종 매수 확률", f"{total_pct}%")
+tab1, tab2 = st.tabs(["🔍 실시간 스윙 분석", "📊 과거 2년 백테스트 & 가중치 튜닝"])
 
-        if total_pct >= 75:
-            st.success("🟢 **강력 매수 타이밍** (단기 스윙 진입 적기)")
-        elif total_pct >= 60:
-            st.info("🟡 **분할 매수 고려** (상승 모멘텀 양호)")
-        elif total_pct >= 40:
-            st.warning("⚪ **관망** (방향성 탐색 구간)")
-        else:
-            st.error("🔴 **매도 / 진입 금지** (하락 추세 또는 악재)")
-
-        st.subheader("📊 세부 분석 리포트")
-        st.write(f"**1. 차트 기술적 점수 ({chart_score}/50점):** {', '.join(chart_reasons) if chart_reasons else '특이 신호 없음'}")
-        st.write(f"**2. 미국 증시·채권·환율 ({macro_score}/20점):** {', '.join(macro_reasons) if macro_reasons else '보합세'}")
-        st.write(f"**3. 뉴스 AI 모멘텀 ({news_score}/30점):** {news_summary}")
-
-        st.subheader("📉 최근 60일 주가 및 이동평균선")
-        st.line_chart(df[['Close', 'MA5', 'MA20']].tail(60))
-
-        st.subheader("🔗 최신 관련 뉴스 (클릭 시 이동)")
-        for title, link in top_links:
-            st.markdown(f"- [{title}]({link})")
+# ------------------------------------------
+# [탭 1] 실시간 스윙 분석
+# ------------------------------------------
+with tab1:
