@@ -199,7 +199,7 @@ with tab2:
     tp_p = m1.slider("익절 목표(%)", 2.0, 25.0, 8.0, 0.5)
     sl_p = m2.slider("손절 제한(%)", 1.0, 15.0, 4.0, 0.5)
 
-       if st.button("🧪 과거 2년 백테스트 실행", type="primary", use_container_width=True):
+          if st.button("🧪 과거 2년 백테스트 실행", type="primary", use_container_width=True):
         if not sel:
             st.warning("먼저 맨 위에서 종목을 선택해 주세요!")
         else:
