@@ -1,325 +1,227 @@
 import streamlit as st
-import FinanceDataReader as fdr
-import yfinance as yf
-import pandas as pd
-import numpy as np
-import urllib.request, urllib.parse, json
-import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta
-from google import genai
+import requests
 from bs4 import BeautifulSoup
+import urllib.parse
+import re
+from google import genai
 
-st.set_page_config(page_title="단기 스윙 AI & 백테스트", page_icon="📈", layout="centered")
-GEMINI_API_KEY = st.secrets.get("GEMINI_API_KEY", "")
+st.set_page_config(page_title="유튜브 5분 핫이슈 대본 생성기", page_icon="🎬", layout="wide")
 
-WEIGHT_PRESETS = {
-    "균형형(10/10/10/10/10)": {'ma': 10, 'ichi': 10, 'rsi': 10, 'macd': 10, 'bb': 10},
-    "추세돌파형(이평·일목강화)": {'ma': 15, 'ichi': 15, 'rsi': 5, 'macd': 10, 'bb': 5},
-    "모멘텀형(RSI·MACD강화)": {'ma': 5, 'ichi': 5, 'rsi': 15, 'macd': 15, 'bb': 10},
-    "눌림목반등형(볼밴·RSI강화)": {'ma': 10, 'ichi': 5, 'rsi': 15, 'macd': 5, 'bb': 15},
+# ==========================================
+# 1. Secrets에서 API 키 불러오기 (없으면 화면 입력창 표시)
+# ==========================================
+API_KEY = ""
+if "GEMINI_API_KEY" in st.secrets:
+    API_KEY = str(st.secrets["GEMINI_API_KEY"]).strip()
+
+with st.sidebar:
+    st.header("🔑 API 설정")
+    if API_KEY:
+        st.success("✅ 서버 금고(Secrets)에 API 키가 정상 연결되었습니다.")
+    else:
+        API_KEY = st.text_input("Gemini API 키를 입력하세요:", type="password").strip()
+        st.info("Secrets 설정이 안 되어 있을 때만 여기에 입력하세요.")
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
 }
+MODEL_NAME = "gemini-3.5-flash-lite"
 
-@st.cache_data(ttl=86400)
-def get_krx_stocks():
-    df = fdr.StockListing('KRX')
-    df['Display'] = df['Name'] + " (" + df['Code'] + ")"
-    return df[['Name', 'Code', 'Display']]
+# ==========================================
+# 2. 실시간 뉴스 수집 & 키워드 10개 추출
+# ==========================================
+def parse_feed(url, limit=12):
+    res = requests.get(url, headers=HEADERS, timeout=10)
+    res.encoding = "utf-8"
+    soup = BeautifulSoup(res.text, "html.parser")
+    results = []
+    for item in soup.find_all("item")[:limit]:
+        title_tag = item.find("title")
+        if title_tag:
+            text = title_tag.get_text(strip=True)
+            if text:
+                results.append(text)
+    return results
 
-@st.cache_data(ttl=3600)
-def get_chart_data(ticker: str, days: int = 800):
-    start = (datetime.now() - timedelta(days=days)).strftime('%Y-%m-%d')
-    df = fdr.DataReader(ticker, start).copy()
-    df['MA5'] = df['Close'].rolling(5).mean()
-    df['MA20'] = df['Close'].rolling(20).mean()
-    delta = df['Close'].diff()
-    gain = delta.clip(lower=0).ewm(alpha=1/14, adjust=False).mean()
-    loss = (-delta.clip(upper=0)).ewm(alpha=1/14, adjust=False).mean()
-    df['RSI'] = 100 - (100 / (1 + gain / loss))
-    df['MACD_Hist'] = (df['Close'].ewm(span=12, adjust=False).mean() - df['Close'].ewm(span=26, adjust=False).mean())
-    df['MACD_Hist'] -= df['MACD_Hist'].ewm(span=9, adjust=False).mean()
-    std20 = df['Close'].rolling(20).std()
-    df['BB_Upper'], df['BB_Lower'] = df['MA20'] + std20 * 2, df['MA20'] - std20 * 2
-    df['Tenkan'] = (df['High'].rolling(9).max() + df['Low'].rolling(9).min()) / 2
-    df['Kijun'] = (df['High'].rolling(26).max() + df['Low'].rolling(26).min()) / 2
-    df['SpanA'] = ((df['Tenkan'] + df['Kijun']) / 2).shift(26)
-    df['SpanB'] = ((df['High'].rolling(52).max() + df['Low'].rolling(52).min()) / 2).shift(26)
-    return df
+def fetch_realtime_trends_and_news():
+    trends_list = []
+    breaking_list = []
 
-def calc_scores(df: pd.DataFrame, w: dict):
-    out = df.copy()
-    s_ma = np.where((out['Close'] > out['MA20']) & (out['MA5'] > out['MA20']), w['ma'], np.where(out['Close'] > out['MA20'], w['ma']*0.5, 0))
-    cloud = np.maximum(out['SpanA'], out['SpanB'])
-    s_ichi = np.where((out['Close'] > cloud) & (out['Tenkan'] > out['Kijun']), w['ichi'], np.where(out['Close'] > cloud, w['ichi']*0.6, 0))
-    s_rsi = np.where((out['RSI'] >= 45) & (out['RSI'] <= 65), w['rsi'], np.where((out['RSI'] < 35) & (out['RSI'] > out['RSI'].shift(1)), w['rsi']*0.8, 0))
-    s_macd = np.where((out['MACD_Hist'] > 0) & (out['MACD_Hist'] > out['MACD_Hist'].shift(1)), w['macd'], np.where(out['MACD_Hist'] > out['MACD_Hist'].shift(1), w['macd']*0.6, 0))
-    s_bb = np.where((out['Close'] > out['MA20']) & (out['Close'] < out['BB_Upper']), w['bb'], np.where(out['Close'] <= out['BB_Lower'], w['bb']*0.6, 0))
-    out['Score'] = np.round(s_ma + s_ichi + s_rsi + s_macd + s_bb, 1)
-    return out
-def analyze_macro():
-    data = yf.download(['^IXIC', '^TNX', 'KRW=X'], period='5d', progress=False)['Close']
-    score, reasons = 10, []
-    nq = (data['^IXIC'].iloc[-1] / data['^IXIC'].iloc[-2] - 1) * 100
-    if nq > 0.5: score += 5; reasons.append(f"나스닥 강세(+{nq:.2f}%)")
-    elif nq < -1.0: score -= 5; reasons.append(f"나스닥 약세({nq:.2f}%)")
-    tnx = data['^TNX'].iloc[-1] - data['^TNX'].iloc[-2]
-    if tnx < -0.03: score += 3; reasons.append("미 국채금리 하락")
-    elif tnx > 0.05: score -= 3; reasons.append("미 국채금리 급등")
-    krw = (data['KRW=X'].iloc[-1] / data['KRW=X'].iloc[-2] - 1) * 100
-    if krw < -0.3: score += 2; reasons.append("원화 강세")
-    elif krw > 0.5: score -= 2; reasons.append("환율 급등")
-    return max(0, min(20, score)), reasons
-
-def analyze_news(stock_name: str):
-    titles, links = [], []
-    headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
     try:
-        q = urllib.parse.quote(f"{stock_name} 주가")
-        host = "".join([chr(110), chr(101), chr(119), chr(115), chr(46), chr(103), chr(111), chr(111), chr(103), chr(108), chr(101), chr(46), chr(99), chr(111), chr(109)])
-        url = f"https://{host}/rss/search?q={q}&hl=ko&gl=KR&ceid=KR:ko"
-        req = urllib.request.Request(url, headers=headers)
-        items = ET.fromstring(urllib.request.urlopen(req, timeout=7).read()).findall('./channel/item')
-        for it in items[:6]:
-            t, l = it.find('title').text or "", it.find('link').text or ""
-            if t and l: titles.append(f"- {t}"); links.append((t, l))
+        g_main_url = "https://google.com"
+        trends_list = [t.rsplit(" - ", 1)[0] for t in parse_feed(g_main_url, limit=12)]
     except Exception:
         pass
-    if not links:
-        try:
-            q = urllib.parse.quote(f"{stock_name} 주가")
-            daum_host = "".join([chr(115), chr(101), chr(97), chr(114), chr(99), chr(104), chr(46), chr(100), chr(97), chr(117), chr(109), chr(46), chr(110), chr(101), chr(116)])
-            d_url = f"https://{daum_host}/search?w=news&q={q}&sort=recency"
-            req = urllib.request.Request(d_url, headers=headers)
-            soup = BeautifulSoup(urllib.request.urlopen(req, timeout=7).read(), 'html.parser')
-            for a in soup.select('a.tit_main, a.f_link_b')[:6]:
-                t, l = a.get_text(strip=True), a.get('href', '')
-                if t and l.startswith('http'): titles.append(f"- {t}"); links.append((t, l))
-        except Exception as e:
-            return 15, f"뉴스 수집 오류: {e}", []
-    if not links: return 15, "최신 관련 뉴스를 찾지 못했습니다.", []
-    if not GEMINI_API_KEY: return 15, "Gemini API 키 미설정", links[:4]
+
     try:
-        prompt = f"한국 주식 1~2주 단기 스윙 애널리스트로서 '{stock_name}' 뉴스 호재 강도를 0~30점(15점 중립)으로 평가하고 JSON으로만 답하세요: {{\"score\": 정수, \"summary\": \"1줄요약\"}}\n" + "\n".join(titles)
-        res = genai.Client(api_key=GEMINI_API_KEY).models.generate_content(model='gemini-2.5-flash', contents=prompt)
-        data = json.loads(res.text.strip().replace('```json', '').replace('```', ''))
-        return int(data['score']), data['summary'], links[:4]
-    except Exception as e:
-        return 15, f"AI 분석 오류: {e}", links[:4]
+        y_url = "https://yna.co.kr"
+        breaking_list = parse_feed(y_url, limit=12)
+    except Exception:
+        pass
 
-def run_backtest(df: pd.DataFrame, entry_score: float, hold_days: int, tp: float, sl: float):
-    df = df.dropna(subset=['SpanB', 'Score']).reset_index()
-    trades, i, n = [], 0, len(df)
-    while i < n - 1:
-        if df.loc[i, 'Score'] >= entry_score:
-            ep = df.loc[i, 'Close']
-            edate = df.loc[i, 'Date'].strftime('%Y-%m-%d')
-            ex_idx, ex_p, reason = min(i + hold_days, n - 1), None, "기간만료"
-            for j in range(i + 1, ex_idx + 1):
-                if df.loc[j, 'Low'] <= ep * (1 - sl / 100):
-                    ex_idx, ex_p, reason = j, ep * (1 - sl / 100), f"손절(-{sl}%)"
-                    break
-                if df.loc[j, 'High'] >= ep * (1 + tp / 100):
-                    ex_idx, ex_p, reason = j, ep * (1 + tp / 100), f"익절(+{tp}%)"
-                    break
-            if ex_p is None: ex_p = df.loc[ex_idx, 'Close']
-            ret = round(((ex_p / ep) - 1) * 100 - 0.2, 2)
-            trades.append({"매수일": edate, "매수가": int(ep), "매도일": df.loc[ex_idx, 'Date'].strftime('%Y-%m-%d'), "매도가": int(ex_p), "사유": reason, "수익률(%)": ret})
-            i = ex_idx + 1
-        else:
-            i += 1
-    return pd.DataFrame(trades)
+    return trends_list, breaking_list
 
-def run_auto_optimizer(df_raw: pd.DataFrame):
-    results = []
-    for p_name, w in WEIGHT_PRESETS.items():
-        df_scored = calc_scores(df_raw, w)
-        for entry_s in range(30, 46, 5):
-            for hold_d in range(5, 16, 5):
-                for tp_p, sl_p in [(6.0, 3.0), (8.0, 4.0), (10.0, 5.0)]:
-                    t_df = run_backtest(df_scored, entry_s, hold_d, tp_p, sl_p)
-                    if len(t_df) >= 8:
-                        win_rate = (len(t_df[t_df['수익률(%)'] > 0]) / len(t_df)) * 100
-                        cum_ret = ((1 + t_df['수익률(%)'] / 100).prod() - 1) * 100
-                        avg_ret = t_df['수익률(%)'].mean()
-                        results.append({
-                            "전략유형": p_name, "진입점수": entry_s, "보유일": hold_d,
-                            "익절(%)": tp_p, "손절(%)": sl_p, "매매횟수": len(t_df),
-                            "승률(%)": round(win_rate, 1), "평균수익(%)": round(avg_ret, 2), "2년누적(%)": round(cum_ret, 1)
-                        })
-    if not results: return pd.DataFrame()
-    return pd.DataFrame(results).sort_values(by=["2년누적(%)", "승률(%)"], ascending=False).head(5).reset_index(drop=True)
-def render_realtime_tab(stocks_df, sel):
-    if st.button("🚀 매수/매도 타이밍 분석 실행", type="primary", use_container_width=True):
-        if not sel:
-            st.warning("먼저 종목을 선택해 주세요!")
-            return
-        row = stocks_df[stocks_df['Display'] == sel].iloc[0]
-        with st.spinner(f"'{row['Name']}' 분석 중..."):
-            df = calc_scores(get_chart_data(row['Code'], 300), st.session_state['w'])
-            curr = df.iloc[-1]
-            max_w = sum(st.session_state['w'].values())
-            norm_c = round((curr['Score'] / max_w) * 50, 1) if max_w > 0 else 0
-            m_score, m_reasons = analyze_macro()
-            n_score, n_sum, links = analyze_news(row['Name'])
-            total = round(norm_c + m_score + n_score, 1)
+def extract_top10_keywords(api_key, news_list):
+    valid_news = [n for n in news_list if not n.startswith("[")]
+    if not valid_news:
+        raise ValueError("실시간 뉴스 헤드라인을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.")
 
-        st.divider()
-        c1, c2 = st.columns(2)
-        c1.metric("현재가", f"{curr['Close']:,.0f}원")
-        c2.metric("최종 매수 확률", f"{total}%")
-        if total >= 75: st.success("🟢 **강력 매수 타이밍**")
-        elif total >= 60: st.info("🟡 **분할 매수 고려**")
-        elif total >= 40: st.warning("⚪ **관망**")
-        else: st.error("🔴 **매도 / 진입 금지**")
+    client = genai.Client(api_key=api_key)
+    joined_news = "\n".join(valid_news)
+    prompt = f"""
+    [오늘의 실시간 뉴스 헤드라인 목록]
+    {joined_news}
 
-        st.write(f"**1. 차트 점수:** {norm_c}/50점 (원점수 {curr['Score']}/{max_w}점 · 권장진입 {st.session_state['entry_s']}점 이상)")
-        st.write(f"**2. 미국장/채권/환율:** {m_score}/20점 ({', '.join(m_reasons) if m_reasons else '보합'})")
-        st.write(f"**3. 뉴스 AI 모멘텀:** {n_score}/30점 ({n_sum})")
-        st.line_chart(df[['Close', 'MA5', 'MA20']].tail(60))
-        st.subheader("🔗 최신 관련 뉴스")
-        for t, l in links:
-            st.write(f"• {t}")
-            st.caption(l)
+    위 뉴스 헤드라인 목록만을 기반으로, 지금 유튜브 영상으로 만들었을 때 조회수가 가장 잘 나올 핵심 키워드 10개를 추출하세요.
+    인사말, 설명, 번호, 줄바꿈을 절대 쓰지 말고 오직 2~6글자 내외의 명사형 키워드 10개만 쉼표(,)로 구분해서 한 줄로 출력하세요.
+    """
+    response = client.models.generate_content(
+        model=MODEL_NAME,
+        contents=prompt,
+    )
+    raw_text = response.text.strip()
+    clean_text = re.sub(r"[\n\r\d\.\-\*]", " ", raw_text)
+    keywords = [kw.strip() for kw in clean_text.split(",") if 1 <= len(kw.strip()) <= 15]
+    return keywords[:10]
 
-def render_backtest_tab(stocks_df, sel):
-    c1, c2 = st.columns(2)
-    w_ma = c1.slider("이동평균선 배점", 0, 20, st.session_state['w']['ma'])
-    w_ichi = c2.slider("일목균형표 배점", 0, 20, st.session_state['w']['ichi'])
-    w_rsi = c1.slider("RSI 배점", 0, 20, st.session_state['w']['rsi'])
-    w_macd = c2.slider("MACD 배점", 0, 20, st.session_state['w']['macd'])
-    w_bb = c1.slider("볼린저밴드 배점", 0, 20, st.session_state['w']['bb'])
-    st.session_state['w'] = {'ma': w_ma, 'ichi': w_ichi, 'rsi': w_rsi, 'macd': w_macd, 'bb': w_bb}
-    max_w = sum(st.session_state['w'].values())
+def fetch_keyword_articles(keyword):
+    enc_text = urllib.parse.quote(keyword)
+    combined = []
 
-    m1, m2 = st.columns(2)
-    entry_s = m1.slider("매수 진입 기준(점 이상)", 10, max(10, max_w), min(st.session_state['entry_s'], max_w))
-    hold_d = m2.slider("보유 기간(거래일)", 3, 20, st.session_state['hold_d'])
-    tp_p = m1.slider("익절 목표(%)", 2.0, 25.0, st.session_state['tp_p'], 0.5)
-    sl_p = m2.slider("손절 제한(%)", 1.0, 15.0, st.session_state['sl_p'], 0.5)
-    st.session_state.update({'entry_s': entry_s, 'hold_d': hold_d, 'tp_p': tp_p, 'sl_p': sl_p})
+    try:
+        g_url = f"https://google.com{enc_text}&hl=ko&gl=KR&ceid=KR:ko"
+        res = requests.get(g_url, headers=HEADERS, timeout=10)
+        res.encoding = "utf-8"
+        soup = BeautifulSoup(res.text, "html.parser")
+        for item in soup.find_all("item")[:8]:
+            title_tag = item.find("title")
+            pub_tag = item.find("pubdate")
+            if title_tag:
+                t_txt = title_tag.get_text(strip=True)
+                p_txt = pub_tag.get_text(strip=True) if pub_tag else ""
+                combined.append(f"[구글뉴스] {t_txt} ({p_txt})")
+    except Exception:
+        pass
 
-    col_btn1, col_btn2 = st.columns(2)
-    run_manual = col_btn1.button("🧪 현재 설정 백테스트", type="primary", use_container_width=True)
-    run_auto = col_btn2.button("🤖 AI 최적 세팅 찾기", use_container_width=True)
+    if not combined:
+        raise ValueError("해당 키워드로 수집된 기사가 없습니다. 다른 키워드를 선택하거나 직접 입력해 주세요.")
 
-    if run_manual:
-        if not sel:
-            st.warning("먼저 맨 위에서 종목을 선택해 주세요!")
-            return
-        row = stocks_df[stocks_df['Display'] == sel].iloc[0]
-        with st.spinner(f"'{row['Name']}' 과거 2년 시뮬레이션 중..."):
-            df_bt = calc_scores(get_chart_data(row['Code'], 800), st.session_state['w'])
-            t_df = run_backtest(df_bt, entry_s, hold_d, tp_p, sl_p)
-        st.divider()
-        if t_df.empty:
-            st.warning("조건을 만족한 매수 신호가 없습니다.")
-        else:
-            k1, k2, k3, k4 = st.columns(4)
-            k1.metric("매매 횟수", f"{len(t_df)}회")
-            k2.metric("승률", f"{(len(t_df[t_df['수익률(%)'] > 0]) / len(t_df)) * 100:.1f}%")
-            k3.metric("평균 수익", f"{t_df['수익률(%)'].mean():+.2f}%")
-            k4.metric("2년 누적", f"{((1 + t_df['수익률(%)'] / 100).prod() - 1) * 100:+.1f}%")
-            t_df['누적자산'] = 100 * (1 + t_df['수익률(%)'] / 100).cumprod()
-            st.line_chart(t_df.set_index('매도일')['누적자산'])
-            st.dataframe(t_df.drop(columns=['누적자산']), use_container_width=True)
+    return "\n\n".join(combined)
 
-    if run_auto:
-        if not sel:
-            st.warning("먼저 맨 위에서 종목을 선택해 주세요!")
-            return
-        row = stocks_df[stocks_df['Display'] == sel].iloc[0]
-        with st.spinner(f"'{row['Name']}' 108가지 전략 조합 탐색 중..."):
-            st.session_state['top5_df'] = run_auto_optimizer(get_chart_data(row['Code'], 800))
-            st.session_state['opt_stock'] = row['Name']
+# ==========================================
+# 3. 5분 유튜브 대본 생성
+# ==========================================
+def generate_5min_script(api_key, keyword, news_context):
+    client = genai.Client(api_key=api_key)
+    prompt = f"""
+    당신은 구독자 100만 명을 보유한 대한민국 최고의 유튜브 이슈/정보 채널 전문 작가입니다.
+    다음은 '{keyword}'에 관한 실시간 최신 뉴스 기사 목록입니다.
 
-    if 'top5_df' in st.session_state and not st.session_state['top5_df'].empty:
-        top5 = st.session_state['top5_df']
-        st.divider()
-        st.subheader(f"🏆 '{st.session_state.get('opt_stock', '')}' 최적 세팅 TOP 5")
-        st.dataframe(top5, use_container_width=True)
-        options = [f"{i+1}위: {r['전략유형']} | 진입 {r['진입점수']}점 | {r['보유일']}일 | +{r['익절(%)']}%/-{r['손절(%)']}%" for i, r in top5.iterrows()]
-        picked = st.selectbox("적용할 세팅 순위 선택:", options)
-        if st.button("⚡ 선택한 최적 세팅 즉시 적용", type="primary", use_container_width=True):
-            best = top5.iloc[options.index(picked)]
-            st.session_state['w'] = WEIGHT_PRESETS[best['전략유형']].copy()
-            st.session_state['entry_s'] = int(best['진입점수'])
-            st.session_state['hold_d'] = int(best['보유일'])
-            st.session_state['tp_p'] = float(best['익절(%)'])
-            st.session_state['sl_p'] = float(best['손절(%)'])
-            st.rerun()
+    [수집된 최신 뉴스 자료]
+    {news_context}
 
-def render_scanner_tab(stocks_df):
-    st.subheader("🏆 거래대금 상위 30 주도주 스캐너 (TOP 5)")
-    c1, c2 = st.columns(2)
-    scan_count = c1.slider("스캔할 거래대금 상위 종목 수", 10, 50, 30, step=5)
-    min_win_rate = c2.slider("최소 과거 승률 커트라인 (%)", 50, 85, 60, step=5)
+    이 자료를 바탕으로 유튜브에 업로드할 5분 분량(공백 포함 약 2,200~2,500자)의 영상 기획안과 전체 대본을 작성해 주세요.
 
-    if st.button("🔥 거래대금 상위 종목 스캔 & TOP 5 추천", type="primary", use_container_width=True):
-        with st.spinner("실시간 거래대금 상위 종목 조회 중..."):
-            krx_full = fdr.StockListing('KRX')
-            krx_full = krx_full[~krx_full['Name'].str.endswith(('우', '우B', '스팩'))]
-            if 'Amount' in krx_full.columns:
-                top_targets = krx_full.sort_values(by='Amount', ascending=False).head(scan_count)
-            else:
-                krx_full['CalcAmount'] = krx_full['Close'] * krx_full['Volume']
-                top_targets = krx_full.sort_values(by='CalcAmount', ascending=False).head(scan_count)
+    ---
+    ### 1. 클릭을 부르는 유튜브 제목 추천 5개
+    - 호기심 자극, 숫자 활용, 위기감/혜택 강조 스타일로 5개 제안
 
-        candidates = []
-        bar = st.progress(0)
-        msg = st.empty()
+    ### 2. 썸네일 문구 추천 3개
+    - 10자 이내의 강렬하고 직관적인 카피
 
-        for idx, (_, row) in enumerate(top_targets.iterrows()):
-            name, code = row['Name'], row['Code']
-            msg.text(f"[{idx+1}/{scan_count}] '{name}' 검증 중...")
-            bar.progress((idx + 1) / scan_count)
+    ### 3. 5분 영상 전체 내레이션 대본 (Vrew 붙여넣기용)
+    - 말투: 친근하면서도 신뢰감 있는 구어체 (~했습니다, ~인데요)
+    - 구성: 오프닝(0:00~0:30 강력한 후킹) -> 본론1(사건 전말) -> 본론2(심층 분석 및 반응) -> 본론3(파급력 및 전망) -> 클로징(핵심 요약 및 댓글 유도)
+    - 각 문단 시작에 [화면 추천: 검색할 이미지/영상 키워드]를 표기해 주세요.
+    ---
+    """
+    response = client.models.generate_content(
+        model=MODEL_NAME,
+        contents=prompt,
+    )
+    return response.text
+
+# ==========================================
+# 4. 웹 화면 (UI) 구성
+# ==========================================
+st.title("🎬 실시간 핫이슈 키워드 추출 & 5분 유튜브 대본 생성기")
+
+if "trends" not in st.session_state:
+    st.session_state.trends = []
+if "breaking" not in st.session_state:
+    st.session_state.breaking = []
+if "top10_keywords" not in st.session_state:
+    st.session_state.top10_keywords = []
+if "selected_kw" not in st.session_state:
+    st.session_state.selected_kw = ""
+
+st.header("1단계: 실시간 뉴스 수집 & 핫이슈 키워드 TOP 10 추출")
+if st.button("🔄 실시간 뉴스 긁어오고 핵심 키워드 10개 뽑기", type="primary"):
+    if not API_KEY:
+        st.warning("⚠️ API 키가 없습니다. 왼쪽 사이드바에 키를 입력하거나 Secrets를 설정해 주세요.")
+    else:
+        with st.spinner("실시간 뉴스를 수집하고 AI가 핵심 키워드 10개를 추출 중입니다..."):
             try:
-                raw_df = get_chart_data(code, 800)
-                if len(raw_df) < 120: continue
-                best = None
-                for p_name, w in WEIGHT_PRESETS.items():
-                    df_s = calc_scores(raw_df, w)
-                    curr_s = df_s.iloc[-1]['Score']
-                    for entry_s in range(30, 46, 5):
-                        if curr_s < entry_s: continue
-                        for hold_d in range(5, 16, 5):
-                            t_df = run_backtest(df_s, entry_s, hold_d, 8.0, 4.0)
-                            if len(t_df) >= 6:
-                                wr = (len(t_df[t_df['수익률(%)'] > 0]) / len(t_df)) * 100
-                                cr = ((1 + t_df['수익률(%)'] / 100).prod() - 1) * 100
-                                if wr >= min_win_rate and (best is None or wr > best['과거승률(%)']):
-                                    best = {
-                                        "종목명": f"{name} ({code})", "현재가": f"{int(df_s.iloc[-1]['Close']):,}원",
-                                        "최적전략": p_name, "보유기간": f"{hold_d}일",
-                                        "오늘점수/기준": f"{curr_s} / {entry_s}점",
-                                        "매매횟수": len(t_df), "과거승률(%)": round(wr, 1), "2년누적(%)": round(cr, 1)
-                                    }
-                if best: candidates.append(best)
-            except Exception:
-                continue
+                t_list, b_list = fetch_realtime_trends_and_news()
+                st.session_state.trends = t_list
+                st.session_state.breaking = b_list
+                all_headlines = t_list + b_list
+                st.session_state.top10_keywords = extract_top10_keywords(API_KEY, all_headlines)
+                st.success(f"실시간 뉴스 {len(all_headlines)}건 수집 및 핵심 키워드 10개 추출 완료!")
+            except Exception as e:
+                st.error(f"오류가 발생했습니다: {e}")
 
-        msg.empty(); bar.empty(); st.divider()
-        if not candidates:
-            st.warning("조건을 돌파한 종목이 없습니다. 커트라인을 낮추거나 스캔 수를 늘려보세요.")
-        else:
-            res_df = pd.DataFrame(candidates).sort_values(by=["과거승률(%)", "2년누적(%)"], ascending=False).head(5).reset_index(drop=True)
-            res_df.index = res_df.index + 1
-            st.success(f"🎯 거래대금 상위 {scan_count}개 중 오늘 매수 타이밍 TOP {len(res_df)}")
-            st.dataframe(res_df, use_container_width=True)
+if st.session_state.top10_keywords:
+    st.subheader("🔥 AI가 뽑은 지금 가장 핫한 키워드 TOP 10 (클릭하면 자동 입력)")
+    cols = st.columns(5)
+    for idx, kw in enumerate(st.session_state.top10_keywords):
+        with cols[idx % 5]:
+            if st.button(f"#{idx+1} {kw}", key=f"kw_btn_{idx}", use_container_width=True):
+                st.session_state.selected_kw = kw
 
-st.title("📈 1~2주 단기 스윙 AI & 백테스트")
-stocks_df = get_krx_stocks()
-sel = st.selectbox("종목명 검색/선택:", options=stocks_df['Display'].tolist(), index=None, placeholder="예: 삼성전자, SK하이닉스...")
+if st.session_state.trends or st.session_state.breaking:
+    with st.expander("📰 수집된 실시간 뉴스 원문 헤드라인 펼쳐보기"):
+        col_t, col_b = st.columns(2)
+        with col_t:
+            st.markdown("**🌐 구글 뉴스 주요 헤드라인**")
+            for idx, kw in enumerate(st.session_state.trends, 1):
+                st.write(f"{idx}. {kw}")
+        with col_b:
+            st.markdown("**⚡ 연합뉴스 실시간 속보**")
+            for idx, news in enumerate(st.session_state.breaking, 1):
+                st.write(f"{idx}. {news}")
 
-if 'w' not in st.session_state:
-    st.session_state['w'] = {'ma': 10, 'ichi': 10, 'rsi': 10, 'macd': 10, 'bb': 10}
-if 'entry_s' not in st.session_state:
-    st.session_state.update({'entry_s': 36, 'hold_d': 10, 'tp_p': 8.0, 'sl_p': 4.0})
+st.divider()
 
-tab1, tab2, tab3 = st.tabs(["🔍 실시간 스윙 분석", "📊 과거 2년 백테스트 & 수정", "🏆 거래대금 TOP 5 스캐너"])
-with tab1:
-    w = st.session_state['w']
-    st.caption(f"적용 배점: 이평({w['ma']}) · 일목({w['ichi']}) · RSI({w['rsi']}) · MACD({w['macd']}) · 볼밴({w['bb']}) | 기준: {st.session_state['entry_s']}점 이상 / 목표 +{st.session_state['tp_p']}% / 손절 -{st.session_state['sl_p']}%")
-    render_realtime_tab(stocks_df, sel)
-with tab2:
-    render_backtest_tab(stocks_df, sel)
-with tab3:
-    render_scanner_tab(stocks_df)
+st.header("2단계: 선택된 키워드로 5분 대본 생성")
+selected_keyword = st.text_input(
+    "위에서 키워드 버튼을 누르거나, 직접 원하는 주제를 입력하세요:",
+    value=st.session_state.selected_kw
+)
+
+if st.button("✨ 5분 유튜브 대본 & 썸네일 문구 생성하기", type="primary"):
+    if not API_KEY:
+        st.warning("⚠️ API 키가 없습니다. 왼쪽 사이드바에 키를 입력하거나 Secrets를 설정해 주세요.")
+    elif not selected_keyword:
+        st.warning("⚠️ 대본을 만들 키워드를 선택하거나 입력해 주세요!")
+    else:
+        with st.spinner(f"'{selected_keyword}' 관련 최신 기사를 모으고 5분 대본을 작성 중입니다..."):
+            try:
+                related_articles = fetch_keyword_articles(selected_keyword)
+                script_result = generate_5min_script(API_KEY, selected_keyword, related_articles)
+                
+                col1, col2 = st.columns([1, 2])
+                with col1:
+                    st.subheader("📰 참고한 최신 기사 목록")
+                    st.text_area("수집 데이터", related_articles, height=450)
+                with col2:
+                    st.subheader("📝 완성된 5분 유튜브 대본")
+                    st.markdown(script_result)
+                    st.download_button(
+                        label="💾 대본 텍스트 파일(.txt)로 다운로드",
+                        data=script_result,
+                        file_name=f"{selected_keyword}_유튜브대본.txt",
+                        mime="text/plain"
+                    )
+            except Exception as e:
+                st.error(f"대본 생성 오류: {e}")
