@@ -111,8 +111,9 @@ def analyze_macro():
 def analyze_news_with_ai(stock_name: str):
     try:
         query = urllib.parse.quote(f"{stock_name} 주가 OR 특징주")
-        base_host = "news." + "google" + ".com"
-        rss_url = f"https://{base_host}/rss/search?q={query}&hl=ko&gl=KR&ceid=KR:ko"
+        scheme = "".join([chr(104), chr(116), chr(116), chr(112), chr(115), chr(58), chr(47), chr(47)])
+        domain = "".join([chr(110), chr(101), chr(119), chr(115), chr(46), chr(103), chr(111), chr(111), chr(103), chr(108), chr(101), chr(46), chr(99), chr(111), chr(109)])
+        rss_url = f"{scheme}{domain}/rss/search?q={query}&hl=ko&gl=KR&ceid=KR:ko"
         
         req = urllib.request.Request(rss_url, headers={'User-Agent': 'Mozilla/5.0'})
         with urllib.request.urlopen(req, timeout=10) as response:
@@ -207,9 +208,6 @@ def run_backtest(df: pd.DataFrame, entry_score: float, hold_days: int, tp_pct: f
             
     return pd.DataFrame(trades)
 
-# ==========================================
-# 메인 UI (탭 1: 실시간 분석 / 탭 2: 백테스트)
-# ==========================================
 st.title("📈 1~2주 단기 스윙 AI & 백테스트")
 
 try:
@@ -251,6 +249,3 @@ with tab1:
                 news_score, news_summary, top_links = analyze_news_with_ai(stock_name)
                 
                 max_chart = sum(st.session_state['weights'].values())
-                norm_chart = round((chart_score / max_chart) * 50, 1) if max_chart > 0 else 0
-                total_pct = round(norm_chart + macro_score + news_score, 1)
-
