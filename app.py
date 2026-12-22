@@ -7,6 +7,7 @@ import urllib.request, urllib.parse, json
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta
 from google import genai
+from bs4 import BeautifulSoup
 
 st.set_page_config(page_title="단기 스윙 AI & 백테스트", page_icon="📈", layout="centered")
 GEMINI_API_KEY = st.secrets.get("GEMINI_API_KEY", "")
@@ -67,26 +68,55 @@ def analyze_macro():
     return max(0, min(20, score)), reasons
 
 def analyze_news(stock_name: str):
+    titles, links = [], []
+    headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    
+    # 1순위: 구글 뉴스 RSS
     try:
-        q = urllib.parse.quote(f"{stock_name} 주가 OR 특징주")
+        q = urllib.parse.quote(f"{stock_name} 주가")
         host = "".join([chr(110), chr(101), chr(119), chr(115), chr(46), chr(103), chr(111), chr(111), chr(103), chr(108), chr(101), chr(46), chr(99), chr(111), chr(109)])
         url = f"https://{host}/rss/search?q={q}&hl=ko&gl=KR&ceid=KR:ko"
-        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-        items = ET.fromstring(urllib.request.urlopen(req, timeout=10).read()).findall('./channel/item')
-        if not items: return 15, "최신 뉴스 없음", []
-        titles, links = [], []
+        req = urllib.request.Request(url, headers=headers)
+        items = ET.fromstring(urllib.request.urlopen(req, timeout=7).read()).findall('./channel/item')
         for it in items[:6]:
             t = it.find('title').text or ""
             l = it.find('link').text or ""
-            titles.append(f"- {t}")
-            links.append((t, l))
-        if not GEMINI_API_KEY: return 15, "Gemini API 키 미설정", links[:4]
+            if t and l:
+                titles.append(f"- {t}")
+                links.append((t, l))
+    except Exception:
+        pass
+
+    # 2순위: 1순위 실패 시 다음(Daum) 뉴스 검색
+    if not links:
+        try:
+            q = urllib.parse.quote(f"{stock_name} 주가")
+            daum_host = "".join([chr(115), chr(101), chr(97), chr(114), chr(99), chr(104), chr(46), chr(100), chr(97), chr(117), chr(109), chr(46), chr(110), chr(101), chr(116)])
+            d_url = f"https://{daum_host}/search?w=news&q={q}&sort=recency"
+            req = urllib.request.Request(d_url, headers=headers)
+            soup = BeautifulSoup(urllib.request.urlopen(req, timeout=7).read(), 'html.parser')
+            for a in soup.select('a.tit_main, a.f_link_b')[:6]:
+                t = a.get_text(strip=True)
+                l = a.get('href', '')
+                if t and l.startswith('http'):
+                    titles.append(f"- {t}")
+                    links.append((t, l))
+        except Exception as e:
+            return 15, f"뉴스 수집 오류: {e}", []
+
+    if not links:
+        return 15, "최신 관련 뉴스를 찾지 못했습니다.", []
+
+    if not GEMINI_API_KEY:
+        return 15, "Secrets에 Gemini API 키가 등록되지 않았습니다.", links[:4]
+
+    try:
         prompt = f"한국 주식 1~2주 단기 스윙 애널리스트로서 '{stock_name}' 뉴스 호재 강도를 0~30점(15점 중립)으로 평가하고 JSON으로만 답하세요: {{\"score\": 정수, \"summary\": \"1줄요약\"}}\n" + "\n".join(titles)
         res = genai.Client(api_key=GEMINI_API_KEY).models.generate_content(model='gemini-2.5-flash', contents=prompt)
         data = json.loads(res.text.strip().replace('```json', '').replace('```', ''))
         return int(data['score']), data['summary'], links[:4]
     except Exception as e:
-        return 15, f"뉴스 분석 오류: {e}", []
+        return 15, f"AI 분석 오류: {e}", links[:4]
 
 def run_backtest(df: pd.DataFrame, entry_score: float, hold_days: int, tp: float, sl: float):
     df = df.dropna(subset=['SpanB', 'Score']).reset_index()
@@ -171,21 +201,3 @@ with tab2:
 
     if st.button("🧪 과거 2년 백테스트 실행", type="primary", use_container_width=True):
         if not sel:
-            st.warning("먼저 맨 위에서 종목을 선택해 주세요!")
-        else:
-            row = stocks_df[stocks_df['Display'] == sel].iloc[0]
-            with st.spinner(f"'{row['Name']}' 과거 2년 시뮬레이션 중..."):
-                df_bt = calc_scores(get_chart_data(row['Code'], 800), st.session_state['w'])
-                t_df = run_backtest(df_bt, entry_s, hold_d, tp_p, sl_p)
-            st.divider()
-            if t_df.empty:
-                st.warning("조건을 만족한 매수 신호가 없습니다. 진입 기준 점수를 낮춰보세요.")
-            else:
-                k1, k2, k3, k4 = st.columns(4)
-                k1.metric("매매 횟수", f"{len(t_df)}회")
-                k2.metric("승률", f"{(len(t_df[t_df['수익률(%)'] > 0]) / len(t_df)) * 100:.1f}%")
-                k3.metric("평균 수익", f"{t_df['수익률(%)'].mean():+.2f}%")
-                k4.metric("2년 누적", f"{((1 + t_df['수익률(%)'] / 100).prod() - 1) * 100:+.1f}%")
-                t_df['누적자산'] = 100 * (1 + t_df['수익률(%)'] / 100).cumprod()
-                st.line_chart(t_df.set_index('매도일')['누적자산'])
-                st.dataframe(t_df.drop(columns=['누적자산']), use_container_width=True)
