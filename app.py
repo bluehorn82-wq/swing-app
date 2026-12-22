@@ -68,14 +68,12 @@ def load_and_calc_indicators(ticker: str, days: int = 800):
     return df
 
 def calc_daily_chart_scores(df: pd.DataFrame, weights: dict):
-    """사용자 설정 가중치(weights)를 반영하여 전체 기간 일별 차트 점수 계산"""
     w_ma = weights['ma']
     w_ichi = weights['ichi']
     w_rsi = weights['rsi']
     w_macd = weights['macd']
     w_bb = weights['bb']
 
-    # 벡터화 점수 계산
     s_ma = np.where((df['Close'] > df['MA20']) & (df['MA5'] > df['MA20']), w_ma,
            np.where(df['Close'] > df['MA20'], w_ma * 0.5, 0))
 
@@ -107,16 +105,28 @@ def analyze_macro():
     score, reasons = 10, []
     
     nasdaq_ret = (data['^IXIC'].iloc[-1] / data['^IXIC'].iloc[-2] - 1) * 100
-    if nasdaq_ret > 0.5: score += 5; reasons.append(f"나스닥 강세(+{nasdaq_ret:.2f}%)")
-    elif nasdaq_ret < -1.0: score -= 5; reasons.append(f"나스닥 약세({nasdaq_ret:.2f}%)")
+    if nasdaq_ret > 0.5:
+        score += 5
+        reasons.append(f"나스닥 강세(+{nasdaq_ret:.2f}%)")
+    elif nasdaq_ret < -1.0:
+        score -= 5
+        reasons.append(f"나스닥 약세({nasdaq_ret:.2f}%)")
         
     tnx_diff = data['^TNX'].iloc[-1] - data['^TNX'].iloc[-2]
-    if tnx_diff < -0.03: score += 3; reasons.append(f"미 국채10년 금리 하락({data['^TNX'].iloc[-1]:.2f}%)")
-    elif tnx_diff > 0.05: score -= 3; reasons.append(f"미 국채10년 금리 급등({data['^TNX'].iloc[-1]:.2f}%)")
+    if tnx_diff < -0.03:
+        score += 3
+        reasons.append(f"미 국채10년 금리 하락({data['^TNX'].iloc[-1]:.2f}%)")
+    elif tnx_diff > 0.05:
+        score -= 3
+        reasons.append(f"미 국채10년 금리 급등({data['^TNX'].iloc[-1]:.2f}%)")
 
     krw_ret = (data['KRW=X'].iloc[-1] / data['KRW=X'].iloc[-2] - 1) * 100
-    if krw_ret < -0.3: score += 2; reasons.append("원화 강세(외국인 수급 우호)")
-    elif krw_ret > 0.5: score -= 2; reasons.append("환율 급등 주의")
+    if krw_ret < -0.3:
+        score += 2
+        reasons.append("원화 강세(외국인 수급 우호)")
+    elif krw_ret > 0.5:
+        score -= 2
+        reasons.append("환율 급등 주의")
 
     return max(0, min(20, score)), reasons
 
@@ -172,12 +182,6 @@ def analyze_news_with_ai(stock_name: str):
 # 5. 백테스트 시뮬레이션 엔진
 # ==========================================
 def run_backtest(df: pd.DataFrame, entry_score: float, hold_days: int, tp_pct: float, sl_pct: float):
-    """
-    종가 기준 매수 진입 후, 보유 기간(hold_days) 내에:
-    - 장중 고가가 익절가(+tp_pct%) 도달 시 익절
-    - 장중 저가가 손절가(-sl_pct%) 도달 시 손절
-    - 둘 다 아니면 hold_days째 종가에 청산 (중복 포지션 진입 방지)
-    """
     df = df.dropna(subset=['SpanB', 'Chart_Score']).reset_index()
     trades = []
     i = 0
@@ -196,7 +200,6 @@ def run_backtest(df: pd.DataFrame, entry_score: float, hold_days: int, tp_pct: f
             exit_idx = min(i + hold_days, n - 1)
             
             for j in range(i + 1, exit_idx + 1):
-                # 손절 먼저 체크 (보수적 시뮬레이션)
                 if df.loc[j, 'Low'] <= sl_price:
                     exit_date = df.loc[j, 'Date']
                     exit_price = sl_price
@@ -214,7 +217,6 @@ def run_backtest(df: pd.DataFrame, entry_score: float, hold_days: int, tp_pct: f
                 exit_date = df.loc[exit_idx, 'Date']
                 exit_price = df.loc[exit_idx, 'Close']
                 
-            # 수수료+세금 약 0.2% 차감
             ret_pct = ((exit_price / entry_price) - 1) * 100 - 0.2
             trades.append({
                 "매수일": entry_date.strftime('%Y-%m-%d'),
@@ -224,7 +226,7 @@ def run_backtest(df: pd.DataFrame, entry_score: float, hold_days: int, tp_pct: f
                 "사유": exit_reason,
                 "수익률(%)": round(ret_pct, 2)
             })
-            i = exit_idx + 1 # 청산 다음날부터 다시 탐색
+            i = exit_idx + 1
         else:
             i += 1
             
@@ -241,7 +243,6 @@ except Exception as e:
     st.error(f"종목 리스트 로딩 실패: {e}")
     st.stop()
 
-# 상단 공통 종목 선택창
 selected_display = st.selectbox(
     "분석 및 검증할 종목명을 입력하거나 선택하세요:",
     options=stocks_df['Display'].tolist(),
@@ -249,7 +250,6 @@ selected_display = st.selectbox(
     placeholder="예: 삼성전자, SK하이닉스, 한화에어로스페이스..."
 )
 
-# 세션 상태에 가중치 기본값 저장 (백테스트에서 수정 시 실시간 분석에도 즉시 반영)
 if 'weights' not in st.session_state:
     st.session_state['weights'] = {'ma': 10, 'ichi': 10, 'rsi': 10, 'macd': 10, 'bb': 10}
 
@@ -259,3 +259,7 @@ tab1, tab2 = st.tabs(["🔍 실시간 스윙 분석", "📊 과거 2년 백테�
 # [탭 1] 실시간 스윙 분석
 # ------------------------------------------
 with tab1:
+    st.caption(f"현재 적용된 차트 배점: 이평({st.session_state['weights']['ma']}) · 일목({st.session_state['weights']['ichi']}) · RSI({st.session_state['weights']['rsi']}) · MACD({st.session_state['weights']['macd']}) · 볼밴({st.session_state['weights']['bb']})")
+    
+    if st.button("🚀 매수/매도 타이밍 분석 실행", type="primary", use_container_width=True):
+        if not selected_display:
