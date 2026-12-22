@@ -55,7 +55,6 @@ def calc_scores(df: pd.DataFrame, w: dict):
     s_bb = np.where((out['Close'] > out['MA20']) & (out['Close'] < out['BB_Upper']), w['bb'], np.where(out['Close'] <= out['BB_Lower'], w['bb']*0.6, 0))
     out['Score'] = np.round(s_ma + s_ichi + s_rsi + s_macd + s_bb, 1)
     return out
-
 def analyze_macro():
     data = yf.download(['^IXIC', '^TNX', 'KRW=X'], period='5d', progress=False)['Close']
     score, reasons = 10, []
@@ -105,6 +104,7 @@ def analyze_news(stock_name: str):
         return int(data['score']), data['summary'], links[:4]
     except Exception as e:
         return 15, f"AI 분석 오류: {e}", links[:4]
+
 def run_backtest(df: pd.DataFrame, entry_score: float, hold_days: int, tp: float, sl: float):
     df = df.dropna(subset=['SpanB', 'Score']).reset_index()
     trades, i, n = [], 0, len(df)
@@ -147,7 +147,6 @@ def run_auto_optimizer(df_raw: pd.DataFrame):
                         })
     if not results: return pd.DataFrame()
     return pd.DataFrame(results).sort_values(by=["2년누적(%)", "승률(%)"], ascending=False).head(5).reset_index(drop=True)
-
 def render_realtime_tab(stocks_df, sel):
     if st.button("🚀 매수/매도 타이밍 분석 실행", type="primary", use_container_width=True):
         if not sel:
@@ -212,7 +211,7 @@ def render_backtest_tab(stocks_df, sel):
             t_df = run_backtest(df_bt, entry_s, hold_d, tp_p, sl_p)
         st.divider()
         if t_df.empty:
-            st.warning("조건을 만족한 매수 신호가 없습니다. 진입 기준 점수를 낮춰보세요.")
+            st.warning("조건을 만족한 매수 신호가 없습니다.")
         else:
             k1, k2, k3, k4 = st.columns(4)
             k1.metric("매매 횟수", f"{len(t_df)}회")
@@ -228,9 +227,8 @@ def render_backtest_tab(stocks_df, sel):
             st.warning("먼저 맨 위에서 종목을 선택해 주세요!")
             return
         row = stocks_df[stocks_df['Display'] == sel].iloc[0]
-        with st.spinner(f"'{row['Name']}' 108가지 전략 조합 자동 탐색 중..."):
-            raw_df = get_chart_data(row['Code'], 800)
-            st.session_state['top5_df'] = run_auto_optimizer(raw_df)
+        with st.spinner(f"'{row['Name']}' 108가지 전략 조합 탐색 중..."):
+            st.session_state['top5_df'] = run_auto_optimizer(get_chart_data(row['Code'], 800))
             st.session_state['opt_stock'] = row['Name']
 
     if 'top5_df' in st.session_state and not st.session_state['top5_df'].empty:
@@ -238,12 +236,10 @@ def render_backtest_tab(stocks_df, sel):
         st.divider()
         st.subheader(f"🏆 '{st.session_state.get('opt_stock', '')}' 최적 세팅 TOP 5")
         st.dataframe(top5, use_container_width=True)
-
         options = [f"{i+1}위: {r['전략유형']} | 진입 {r['진입점수']}점 | {r['보유일']}일 | +{r['익절(%)']}%/-{r['손절(%)']}%" for i, r in top5.iterrows()]
         picked = st.selectbox("적용할 세팅 순위 선택:", options)
-        if st.button("⚡ 선택한 최적 세팅 즉시 적용 (스윙분석 연동)", type="primary", use_container_width=True):
-            idx = options.index(picked)
-            best = top5.iloc[idx]
+        if st.button("⚡ 선택한 최적 세팅 즉시 적용", type="primary", use_container_width=True):
+            best = top5.iloc[options.index(picked)]
             st.session_state['w'] = WEIGHT_PRESETS[best['전략유형']].copy()
             st.session_state['entry_s'] = int(best['진입점수'])
             st.session_state['hold_d'] = int(best['보유일'])
@@ -253,16 +249,13 @@ def render_backtest_tab(stocks_df, sel):
 
 def render_scanner_tab(stocks_df):
     st.subheader("🏆 거래대금 상위 30 주도주 스캐너 (TOP 5)")
-    st.caption("오늘 시장에서 돈이 가장 많이 몰린 거래대금 상위 종목별로 과거 2년 최적 세팅을 각각 찾은 뒤, 오늘 실제 매수 신호가 뜬 종목만 승률순으로 추천합니다.")
-
     c1, c2 = st.columns(2)
     scan_count = c1.slider("스캔할 거래대금 상위 종목 수", 10, 50, 30, step=5)
     min_win_rate = c2.slider("최소 과거 승률 커트라인 (%)", 50, 85, 60, step=5)
 
     if st.button("🔥 거래대금 상위 종목 스캔 & TOP 5 추천", type="primary", use_container_width=True):
-        with st.spinner("실시간 거래대금 상위 종목을 불러오는 중..."):
+        with st.spinner("실시간 거래대금 상위 종목 조회 중..."):
             krx_full = fdr.StockListing('KRX')
-            # 우선주, 스팩, ETF/ETN 등 제외하고 순수 개별 종목 중 거래대금(Amount) 상위 N개 추출
             krx_full = krx_full[~krx_full['Name'].str.endswith(('우', '우B', '스팩'))]
             if 'Amount' in krx_full.columns:
                 top_targets = krx_full.sort_values(by='Amount', ascending=False).head(scan_count)
@@ -271,62 +264,46 @@ def render_scanner_tab(stocks_df):
                 top_targets = krx_full.sort_values(by='CalcAmount', ascending=False).head(scan_count)
 
         candidates = []
-        progress_bar = st.progress(0)
-        status_text = st.empty()
+        bar = st.progress(0)
+        msg = st.empty()
 
         for idx, (_, row) in enumerate(top_targets.iterrows()):
             name, code = row['Name'], row['Code']
-            status_text.text(f"[{idx+1}/{scan_count}] '{name}' 최적 세팅 및 오늘 신호 검증 중...")
-            progress_bar.progress((idx + 1) / scan_count)
-
+            msg.text(f"[{idx+1}/{scan_count}] '{name}' 검증 중...")
+            bar.progress((idx + 1) / scan_count)
             try:
                 raw_df = get_chart_data(code, 800)
-                if len(raw_df) < 120:
-                    continue
-
-                best_for_stock = None
+                if len(raw_df) < 120: continue
+                best = None
                 for p_name, w in WEIGHT_PRESETS.items():
                     df_s = calc_scores(raw_df, w)
-                    curr_score = df_s.iloc[-1]['Score']
-
+                    curr_s = df_s.iloc[-1]['Score']
                     for entry_s in range(30, 46, 5):
-                        if curr_score < entry_s:
-                            continue
-
-                        for hold_d in:
+                        if curr_s < entry_s: continue
+                        for hold_d in range(5, 16, 5):
                             t_df = run_backtest(df_s, entry_s, hold_d, 8.0, 4.0)
                             if len(t_df) >= 6:
-                                win_rate = (len(t_df[t_df['수익률(%)'] > 0]) / len(t_df)) * 100
-                                cum_ret = ((1 + t_df['수익률(%)'] / 100).prod() - 1) * 100
-                                if win_rate >= min_win_rate:
-                                    if best_for_stock is None or win_rate > best_for_stock['과거승률(%)']:
-                                        best_for_stock = {
-                                            "종목명": f"{name} ({code})",
-                                            "현재가": f"{int(df_s.iloc[-1]['Close']):,}원",
-                                            "최적전략": p_name,
-                                            "보유기간": f"{hold_d}일",
-                                            "오늘점수/기준": f"{curr_score} / {entry_s}점",
-                                            "매매횟수": len(t_df),
-                                            "과거승률(%)": round(win_rate, 1),
-                                            "2년누적(%)": round(cum_ret, 1)
-                                        }
-                if best_for_stock:
-                    candidates.append(best_for_stock)
+                                wr = (len(t_df[t_df['수익률(%)'] > 0]) / len(t_df)) * 100
+                                cr = ((1 + t_df['수익률(%)'] / 100).prod() - 1) * 100
+                                if wr >= min_win_rate and (best is None or wr > best['과거승률(%)']):
+                                    best = {
+                                        "종목명": f"{name} ({code})", "현재가": f"{int(df_s.iloc[-1]['Close']):,}원",
+                                        "최적전략": p_name, "보유기간": f"{hold_d}일",
+                                        "오늘점수/기준": f"{curr_s} / {entry_s}점",
+                                        "매매횟수": len(t_df), "과거승률(%)": round(wr, 1), "2년누적(%)": round(cr, 1)
+                                    }
+                if best: candidates.append(best)
             except Exception:
                 continue
 
-        status_text.empty()
-        progress_bar.empty()
-        st.divider()
-
+        msg.empty(); bar.empty(); st.divider()
         if not candidates:
-            st.warning(f"오늘 기준으로 과거 승률 {min_win_rate}% 이상 조건을 돌파한 거래대금 상위 종목이 없습니다. 커트라인을 낮추거나 스캔 종목 수를 늘려보세요.")
+            st.warning("조건을 돌파한 종목이 없습니다. 커트라인을 낮추거나 스캔 수를 늘려보세요.")
         else:
             res_df = pd.DataFrame(candidates).sort_values(by=["과거승률(%)", "2년누적(%)"], ascending=False).head(5).reset_index(drop=True)
             res_df.index = res_df.index + 1
-            st.success(f"🎯 거래대금 상위 {scan_count}개 중 오늘 매수 타이밍에 진입한 최고 승률 TOP {len(res_df)}")
+            st.success(f"🎯 거래대금 상위 {scan_count}개 중 오늘 매수 타이밍 TOP {len(res_df)}")
             st.dataframe(res_df, use_container_width=True)
-            st.info("💡 추천된 종목명을 맨 위 검색창에서 고른 뒤 **[🔍 실시간 스윙 분석]**을 누르시면 최신 뉴스 AI 모멘텀까지 바로 확인하실 수 있습니다.")
 
 st.title("📈 1~2주 단기 스윙 AI & 백테스트")
 stocks_df = get_krx_stocks()
@@ -340,7 +317,7 @@ if 'entry_s' not in st.session_state:
 tab1, tab2, tab3 = st.tabs(["🔍 실시간 스윙 분석", "📊 과거 2년 백테스트 & 수정", "🏆 거래대금 TOP 5 스캐너"])
 with tab1:
     w = st.session_state['w']
-    st.caption(f"현재 적용 배점: 이평({w['ma']}) · 일목({w['ichi']}) · RSI({w['rsi']}) · MACD({w['macd']}) · 볼밴({w['bb']}) | 권장 매수기준: 차트 {st.session_state['entry_s']}점 이상 / 목표 +{st.session_state['tp_p']}% / 손절 -{st.session_state['sl_p']}%")
+    st.caption(f"적용 배점: 이평({w['ma']}) · 일목({w['ichi']}) · RSI({w['rsi']}) · MACD({w['macd']}) · 볼밴({w['bb']}) | 기준: {st.session_state['entry_s']}점 이상 / 목표 +{st.session_state['tp_p']}% / 손절 -{st.session_state['sl_p']}%")
     render_realtime_tab(stocks_df, sel)
 with tab2:
     render_backtest_tab(stocks_df, sel)
