@@ -2,7 +2,9 @@ import streamlit as st
 import FinanceDataReader as fdr
 import yfinance as yf
 import pandas as pd
-import requests
+import urllib.request
+import urllib.parse
+import xml.etree.ElementTree as ET
 import json
 from datetime import datetime, timedelta
 from google import genai
@@ -12,9 +14,7 @@ from google import genai
 # ==========================================
 st.set_page_config(page_title="단기 스윙 AI 분석기", page_icon="📈", layout="centered")
 
-NAVER_CLIENT_ID = st.secrets.get("REMOVED_SECRET", "")
-NAVER_CLIENT_SECRET = st.secrets.get("REMOVED_SECRET", "")
-GEMINI_API_KEY = st.secrets.get("REMOVED_SECRET", "")
+GEMINI_API_KEY = st.secrets.get("GEMINI_API_KEY", "")
 
 # ==========================================
 # 2. 국내 전 종목 리스트 자동 불러오기
@@ -111,31 +111,30 @@ def analyze_macro():
     return max(0, min(20, score)), reasons
 
 def analyze_news_with_ai(stock_name: str):
-    if not NAVER_CLIENT_ID or not NAVER_CLIENT_SECRET:
-        return 15, "Secrets에 네이버 API 키가 등록되지 않았습니다.", []
-
-    api_url = "https://" + "openapi" + "about:sanitized"
-    params = {"query": stock_name, "display": 10, "sort": "date"}
-    headers = {
-        "X-Naver-Client-Id": "REMOVED_SECRET",
-        "X-Naver-Client-Secret": "REMOVED_SECRET"
-    }
-    
     try:
-        res = requests.get(api_url, headers=headers, params=params, timeout=10).json()
-        items = res.get('items', [])
+        query = urllib.parse.quote(f"{stock_name} 주가 OR 특징주")
+        base_host = "news." + "google" + ".com"
+        rss_url = f"https://{base_host}/rss/search?q={query}&hl=ko&gl=KR&ceid=KR:ko"
+        
+        req = urllib.request.Request(rss_url, headers={'User-Agent': 'Mozilla/5.0'})
+        with urllib.request.urlopen(req, timeout=10) as response:
+            xml_data = response.read()
+            
+        root = ET.fromstring(xml_data)
+        items = root.findall('./channel/item')
     except Exception as e:
         return 15, f"뉴스 수집 오류: {e}", []
-    
+
     if not items:
         return 15, "최신 뉴스 없음 (중립)", []
 
     news_list, links = [], []
     for item in items[:7]:
-        title = item['title'].replace('<b>', '').replace('</b>', '').replace('&quot;', '"')
-        desc = item['description'].replace('<b>', '').replace('</b>', '').replace('&quot;', '"')
-        news_list.append(f"- 제목: {title} / 요약: {desc}")
-        links.append((title, item['link']))
+        title = item.find('title').text if item.find('title') is not None else ""
+        link = item.find('link').text if item.find('link') is not None else ""
+        pub_date = item.find('pubDate').text if item.find('pubDate') is not None else ""
+        news_list.append(f"- 제목: {title} ({pub_date})")
+        links.append((title, link))
 
     if not GEMINI_API_KEY:
         return 15, "Secrets에 Gemini API 키가 등록되지 않았습니다.", links[:4]
