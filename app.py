@@ -115,9 +115,14 @@ def analyze_macro():
     return max(0, min(20, score)), reasons
 
 def analyze_news_with_ai(stock_name: str):
-    url = f"https://naver.com{stock_name}&display=10&sort=date"
-    headers = {"X-Naver-Client-Id": NAVER_CLIENT_ID, "X-Naver-Client-Secret": NAVER_CLIENT_SECRET}
-    res = requests.get(url, headers=headers).json()
+    url = "https://naver.com"
+    params = {"query": stock_name, "display": 10, "sort": "date"}
+    headers = {
+        "X-Naver-Client-Id": REMOVED_SECRET,
+        "X-Naver-Client-Secret": REMOVED_SECRET
+ }
+    res = requests.get(url, headers=headers, params=params).json()
+
     items = res.get('items', [])
     
     if not items:
