@@ -117,8 +117,8 @@ def analyze_news_with_ai(stock_name: str):
     api_url = "https://" + "https://naver.com" + "/v1/search/news.json"
     params = {"query": stock_name, "display": 10, "sort": "date"}
     headers = {
-        "X-Naver-Client-Id": REMOVED_SECRET,
-        "X-Naver-Client-Secret": REMOVED_SECRET
+        "X-Naver-Client-Id": "REMOVED_SECRET",
+        "X-Naver-Client-Secret": "REMOVED_SECRET"
     }
     
     try:
