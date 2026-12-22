@@ -114,7 +114,7 @@ def analyze_news_with_ai(stock_name: str):
     if not NAVER_CLIENT_ID or not NAVER_CLIENT_SECRET:
         return 15, "Secrets에 네이버 API 키가 등록되지 않았습니다.", []
 
-    api_url = "https://" + "https://naver.com" + "/v1/search/news.json"
+    api_url = "https://" + "openapi" + "about:sanitized"
     params = {"query": stock_name, "display": 10, "sort": "date"}
     headers = {
         "X-Naver-Client-Id": "REMOVED_SECRET",
