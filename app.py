@@ -164,8 +164,8 @@ def run_auto_optimizer(df_raw: pd.DataFrame):
     results = []
     for p_name, w in weight_presets.items():
         df_scored = calc_scores(df_raw, w)
-        for entry_s in:
-            for hold_d in:
+        for entry_s in range(30, 46, 5):
+            for hold_d in range(5, 16, 5):
                 for tp_p, sl_p in [(6.0, 3.0), (8.0, 4.0), (10.0, 5.0)]:
                     t_df = run_backtest(df_scored, entry_s, hold_d, tp_p, sl_p)
                     if len(t_df) >= 8:
