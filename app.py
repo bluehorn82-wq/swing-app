@@ -12,20 +12,16 @@ from google import genai
 # ==========================================
 st.set_page_config(page_title="단기 스윙 AI 분석기", page_icon="📈", layout="centered")
 
-# Streamlit Cloud 배포 시에는 st.secrets를 쓰고, 테스트 시엔 아래 직접 입력
-NAVER_CLIENT_ID = st.secrets.get("REMOVED_SECRET", "여기에_네이버_클라이언트_ID_입력")
-NAVER_CLIENT_SECRET = st.secrets.get("REMOVED_SECRET", "여기에_네이버_시크릿_입력")
-GEMINI_API_KEY = st.secrets.get("REMOVED_SECRET", "여기에_제미나이_API_키_입력")
-
-client = genai.Client(api_key=GEMINI_API_KEY)
+NAVER_CLIENT_ID = st.secrets.get("REMOVED_SECRET", "")
+NAVER_CLIENT_SECRET = st.secrets.get("REMOVED_SECRET", "")
+GEMINI_API_KEY = st.secrets.get("REMOVED_SECRET", "")
 
 # ==========================================
-# 2. 국내 전 종목 리스트 자동 불러오기 (캐싱 적용)
+# 2. 국내 전 종목 리스트 자동 불러오기
 # ==========================================
-@st.cache_data(ttl=86400) # 하루에 한 번만 KRX 종목 리스트 갱신
+@st.cache_data(ttl=86400)
 def get_krx_stocks():
     df_krx = fdr.StockListing('KRX')
-    # '삼성전자 (005930)' 형태로 검색하기 쉽게 가공
     df_krx['Display'] = df_krx['Name'] + " (" + df_krx['Code'] + ")"
     return df_krx[['Name', 'Code', 'Display']]
 
@@ -115,15 +111,21 @@ def analyze_macro():
     return max(0, min(20, score)), reasons
 
 def analyze_news_with_ai(stock_name: str):
-    url = "https://naver.com"
+    if not NAVER_CLIENT_ID or not NAVER_CLIENT_SECRET:
+        return 15, "Secrets에 네이버 API 키가 등록되지 않았습니다.", []
+
+    api_url = "https://" + "https://naver.com" + "/v1/search/news.json"
     params = {"query": stock_name, "display": 10, "sort": "date"}
     headers = {
-        "X-Naver-Client-Id": REMOVED_SECRET,
-        "X-Naver-Client-Secret": REMOVED_SECRET
- }
-    res = requests.get(url, headers=headers, params=params).json()
-
-    items = res.get('items', [])
+        "X-Naver-Client-Id": NAVER_CLIENT_ID,
+        "X-Naver-Client-Secret": NAVER_CLIENT_SECRET
+    }
+    
+    try:
+        res = requests.get(api_url, headers=headers, params=params, timeout=10).json()
+        items = res.get('items', [])
+    except Exception as e:
+        return 15, f"뉴스 수집 오류: {e}", []
     
     if not items:
         return 15, "최신 뉴스 없음 (중립)", []
@@ -134,6 +136,9 @@ def analyze_news_with_ai(stock_name: str):
         desc = item['description'].replace('<b>', '').replace('</b>', '').replace('&quot;', '"')
         news_list.append(f"- 제목: {title} / 요약: {desc}")
         links.append((title, item['link']))
+
+    if not GEMINI_API_KEY:
+        return 15, "Secrets에 Gemini API 키가 등록되지 않았습니다.", links[:4]
 
     prompt = f"""
     당신은 대한민국 주식시장 1~2주 단기 스윙 전문 퀀트 애널리스트입니다.
@@ -146,6 +151,7 @@ def analyze_news_with_ai(stock_name: str):
     {{"score": 정수(0~30), "summary": "핵심 재료 1줄 요약"}}
     """
     try:
+        client = genai.Client(api_key=GEMINI_API_KEY)
         response = client.models.generate_content(model='gemini-2.5-flash', contents=prompt)
         raw_text = response.text.strip().replace('```json', '').replace('```', '')
         result = json.loads(raw_text)
@@ -159,9 +165,12 @@ def analyze_news_with_ai(stock_name: str):
 st.title("📈 1~2주 단기 스윙 AI 분석기")
 st.caption("차트 5대 지표(50%) + 미국장/채권/환율(20%) + 실시간 뉴스 AI(30%)")
 
-stocks_df = get_krx_stocks()
+try:
+    stocks_df = get_krx_stocks()
+except Exception as e:
+    st.error(f"종목 리스트 로딩 실패: {e}")
+    st.stop()
 
-# 종목명 검색/선택 드롭다운 (코드 입력 불필요)
 selected_display = st.selectbox(
     "분석할 종목명을 입력하거나 선택하세요:",
     options=stocks_df['Display'].tolist(),
@@ -196,17 +205,14 @@ if st.button("🔍 매수/매도 타이밍 분석 실행", type="primary", use_c
         else:
             st.error("🔴 **매도 / 진입 금지** (하락 추세 또는 악재)")
 
-        # 세부 점수 카드
         st.subheader("📊 세부 분석 리포트")
         st.write(f"**1. 차트 기술적 점수 ({chart_score}/50점):** {', '.join(chart_reasons) if chart_reasons else '특이 신호 없음'}")
         st.write(f"**2. 미국 증시·채권·환율 ({macro_score}/20점):** {', '.join(macro_reasons) if macro_reasons else '보합세'}")
         st.write(f"**3. 뉴스 AI 모멘텀 ({news_score}/30점):** {news_summary}")
 
-        # 최근 60일 종가 & 이평선 미니 차트
         st.subheader("📉 최근 60일 주가 및 이동평균선")
         st.line_chart(df[['Close', 'MA5', 'MA20']].tail(60))
 
-        # 클릭 가능한 뉴스 링크
         st.subheader("🔗 최신 관련 뉴스 (클릭 시 이동)")
         for title, link in top_links:
             st.markdown(f"- [{title}]({link})")
