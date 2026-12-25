@@ -412,3 +412,5 @@ with tab3:
     render_scanner_tab()
 with tab4:
     render_history_tab()
+st.divider()
+st.caption("© 2026 Made by Min · AI & Quant Swing Analyzer")
