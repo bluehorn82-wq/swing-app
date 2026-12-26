@@ -14,4 +14,4 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {name: prices, run-id: 51913891889, github-token: "${{ github.token }}"}
       - run: "[ -f prices.parquet ] || find . -name prices.parquet -exec cp {} . ';'"
-      - run: python -W ignore research/calibrate.py
+      - run: python -W ignore research/monthly.py
