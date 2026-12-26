@@ -13,7 +13,7 @@ def risk_titles(name: str) -> list:
     req = urllib.request.Request(f"https://news.google.com/rss/search?q={q}&hl=ko&gl=KR&ceid=KR:ko", headers={"User-Agent": "Mozilla/5.0"})
     items = ET.fromstring(urllib.request.urlopen(req, timeout=10).read()).findall("./channel/item")
     titles = [i.findtext("title") or "" for i in items]
-    return list(dict.fromkeys(t for t in titles if name.replace(" ", "") in t.replace(" ", "") and re.search(RISK, t)))[:8]
+    return list(dict.fromkeys(t for t in titles if name.replace(" ", "") in t.replace(" ", "") and re.search(RISK, t) and not re.search(r"ETF|ETN|ELS|레버리지|인버스", t)))[:8]
 
 def ask_other_ai(prompt: str) -> tuple:
     key = os.environ.get("GROQ_API_KEY", "").strip()
@@ -60,5 +60,5 @@ JSON만 출력하세요: {{"summary_ok": true, "risk": ""}}
         return " / ".join(notes) or f"🔎 교차점검({who}): 최근 2주 큰 나쁜 소식 못 찾음"
     except (AttributeError, ValueError, KeyError, TypeError):
         if risks:
-            return f"⚠️ 확인 필요: {risks[0][:60]}"
+            return f"⚠️ 직접 확인 필요(AI 점검 전): {risks[0][:60]}"
         return "🔎 AI 교차점검 못 함" + (" (위험 단어 뉴스는 없음)" if risks == [] else "")
