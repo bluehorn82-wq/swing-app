@@ -64,6 +64,10 @@ def main():
         news, link = summarize_news(p["name"])
         lines += [f"{i}. {p['name']} ({p['code']}) {p['close']:,}원",
                   f"   거래량 평균의 {p['vol']}% · 52주 고가의 {p['near_high']}%", f"   📰 {news}"]
+        o = p["outlook"]
+        if o:
+            best = o["plans"][0]
+            lines.insert(len(lines) - 1, f"   👉 {o['verdict']} · 비슷했던 과거 승률 약 {best['win']}% ({best['hold']}일 안 +{best['tp']}% / -{best['sl']}% 기준, 평균 {best['avg']:+.2f}%)")
         if link:
             lines.append(f"   🔗 {link}")
         lines.append("")
@@ -79,7 +83,11 @@ def main():
     send_telegram("\n".join(lines))
 
     if not DRY_RUN:
-        core.save_records(records + [{**p, "status": "대기"} for p in picks])
+        core.save_records(records + [{**{k: v for k, v in p.items() if k != "outlook"}, "status": "대기"} for p in picks])
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:
+        send_telegram(f"⚠️ [스윙 검색기 실패] {str(e)[:200]}")
+        raise

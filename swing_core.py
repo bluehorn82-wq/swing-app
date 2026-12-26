@@ -12,7 +12,61 @@ HOLD, TP, SL, COST = 15, 20.0, 7.0, 0.35      # 보유 거래일, 익절%, 손�
 UNIVERSE, LIQUID, TOP = 500, 100, 5           # 시총 상위 500 중 20일 평균 거래대금 상위 100, 하루 최대 5개
 VERIFIED = {"기간": "2024.7~2026.12", "건수": 1223, "승률": 37.0, "평균": 0.60, "초과": 0.15}
 RECORDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "history", "records.json")
+LISTING = os.path.join(os.path.dirname(RECORDS), "listing.csv")
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "win_table.json"), encoding="utf-8") as _f:
+    WIN = json.load(_f)
 RULE_TEXT = "주가 > 20일선 > 60일선, 52주 고가의 95% 이상, 거래량이 20일 평균의 150% 이상"
+
+def load_listing():
+    """종목 목록. 거래소가 요청을 거절하면 저장해 둔 목록을 쓴다."""
+    try:
+        return fdr.StockListing("KRX")[["Code", "Name", "Market", "Marcap"]]
+    except Exception as e:
+        print(f"[종목 목록 조회 실패] {str(e)[:100]}", flush=True)
+        if not os.path.exists(LISTING):
+            raise RuntimeError("거래소에서 종목 목록을 받지 못했습니다. 잠시 뒤 다시 시도해 주세요.") from None
+        return pd.read_csv(LISTING, dtype={"Code": str})
+
+def save_listing(k):
+    """저장본이 7일 넘게 지났을 때만 갱신"""
+    stamp = LISTING + ".date"
+    today = datetime.now()
+    if os.path.exists(LISTING) and os.path.exists(stamp):
+        with open(stamp) as f:
+            if (today - datetime.strptime(f.read().strip(), "%Y-%m-%d")).days < 7:
+                return
+    os.makedirs(os.path.dirname(LISTING), exist_ok=True)
+    k.to_csv(LISTING, index=False)
+    with open(stamp, "w") as f:
+        f.write(f"{today:%Y-%m-%d}")
+
+def market_up():
+    """시장별로 지수가 60일 평균 위인지"""
+    out = {}
+    for name, code in (("KOSPI", "KS11"), ("KOSDAQ", "KQ11")):
+        c = load_prices(code, 200)["Close"]
+        out[name] = bool(c.iloc[-1] > c.rolling(60).mean().iloc[-1])
+    return out
+
+def outlook(row, market, up):
+    """지금과 비슷한 상태였던 과거 사례의 승률. 표에 없거나 거래가 적으면 None."""
+    if not row["Amt20"] >= 1e9 or pd.isna(row["Near_High"]) or pd.isna(row["MA60"]) or pd.isna(row["Range20"]):
+        return None
+    trend = 2 if row["Close"] > row["MA20"] > row["MA60"] else 1 if row["Close"] > row["MA60"] else 0
+    vol = 0 if row["Range20"] <= WIN["cut"][0] else 1 if row["Range20"] <= WIN["cut"][1] else 2
+    pos = 2 if row["Near_High"] >= 95 and row["Vol_Ratio"] >= 150 else 1 if row["Near_High"] >= 85 else 0
+    base = trend * 18 + vol * 6 + int(up["KOSDAQ" if "KOSDAQ" in str(market) else "KOSPI"]) * 3
+    # 사례가 200건이 안 돼 표에 없으면 위치만 한 단계 낮춘 가장 가까운 상태를 쓴다
+    key = next((str(base + x) for x in range(pos, -1, -1) if str(base + x) in WIN["plans"][0]["table"]), "")
+    plans = []
+    for p in WIN["plans"]:
+        if key in p["table"]:
+            n, win, avg, good = p["table"][key]
+            plans.append({**{k: p[k] for k in ("name", "hold", "tp", "sl")}, "n": n, "win": round(win), "avg": avg, "good": bool(good),
+                          "target": int(row["Close"] * (1 + p["tp"] / 100)), "stop": int(row["Close"] * (1 - p["sl"] / 100))})
+    if not plans:
+        return None
+    return {"verdict": "분할매수 관점" if any(p["good"] for p in plans) else "관망", "plans": plans}
 
 def load_prices(code, days=600):
     start = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
@@ -36,6 +90,7 @@ def add_signals(df):
     df["Vol_Ratio"] = df["Volume"] / df["Volume"].rolling(20).mean() * 100
     df["Near_High"] = c / df["High"].rolling(250, min_periods=200).max() * 100
     df["Amt20"] = (c * df["Volume"]).rolling(20).mean()
+    df["Range20"] = ((df["High"] - df["Low"]) / c).rolling(20).mean()
     df["Signal"] = (c > df["MA20"]) & (df["MA20"] > df["MA60"]) & (df["Near_High"] >= 95) & (df["Vol_Ratio"] >= 150)
     return df
 
@@ -84,10 +139,13 @@ def backtest(df, hold=HOLD, tp=TP, sl=SL):
 
 def scan(progress=None):
     """오늘 조건에 맞는 종목. (기준일, 목록)을 돌려준다."""
-    k = fdr.StockListing("KRX")
+    k = load_listing()
+    save_listing(k)
+    up = market_up()
     k = k[~k["Name"].str.contains(r"스팩|우$|우B$|우C$", regex=True) & k["Code"].str.fullmatch(r"\d{5}0")]
     k = k.sort_values("Marcap", ascending=False).head(UNIVERSE)
     names, last = dict(zip(k["Code"], k["Name"])), {}
+    market = dict(zip(k["Code"], k["Market"]))
     def one(code):
         try:
             df = add_signals(load_prices(code))
@@ -107,7 +165,7 @@ def scan(progress=None):
     rows = sorted(rows, key=lambda x: -x[1]["Amt20"])[:LIQUID]
     hits = sorted([(c, r) for c, r in rows if r["Signal"] and not r["Halted"]], key=lambda x: -x[1]["Near_High"])[:TOP]
     return f"{today:%Y-%m-%d}", [{"date": f"{today:%Y-%m-%d}", "code": c, "name": names[c], "close": int(r["Close"]),
-                                 "vol": int(r["Vol_Ratio"]), "near_high": round(float(r["Near_High"]), 1)} for c, r in hits]
+                                 "vol": int(r["Vol_Ratio"]), "near_high": round(float(r["Near_High"]), 1), "outlook": outlook(r, market[c], up)} for c, r in hits]
 
 def load_records():
     if not os.path.exists(RECORDS):

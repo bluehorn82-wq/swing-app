@@ -1,5 +1,4 @@
 import json, os
-import FinanceDataReader as fdr
 import pandas as pd
 import streamlit as st
 
@@ -15,13 +14,31 @@ V = core.VERIFIED
 
 @st.cache_data(ttl=86400)
 def get_stocks():
-    df = fdr.StockListing("KRX")
+    df = core.load_listing()
     df["Display"] = df["Name"] + " (" + df["Code"] + ")"
-    return df[["Name", "Code", "Display"]]
+    return df[["Name", "Code", "Market", "Display"]]
 
 @st.cache_data(ttl=3600)
 def get_chart(code, days):
     return core.add_signals(core.load_prices(code, days))
+
+@st.cache_data(ttl=3600)
+def get_market_up():
+    return core.market_up()
+
+def show_outlook(o, price):
+    if o is None:
+        st.info("거래가 적거나 상장된 지 얼마 안 돼 승률을 계산하지 않습니다.")
+        return
+    top = max(o["plans"], key=lambda p: p["win"])
+    text = f"지금 가격 {price:,.0f}원 · 과거 승률 약 {top['win']}% · {o['verdict']}"
+    (st.success if o["verdict"] != "관망" else st.warning)(f"### {text}")
+    for p in o["plans"]:
+        st.write(f"**{p['name']}** ({p['hold']}거래일 안에 {p['target']:,}원 +{p['tp']}% / 손절 {p['stop']:,}원 -{p['sl']}%)  \n"
+                 f"승률 약 **{p['win']}%** · 거래당 평균 **{p['avg']:+.2f}%** · 비슷한 과거 사례 {p['n']:,}건")
+    if o["verdict"] == "관망":
+        st.caption("관망인 이유: 비슷한 상태에서 산 결과가 비용을 빼면 꾸준히 이익이라는 증거가 없었습니다.")
+    st.caption(f"{core.WIN['기간']} 실제 주가 기준이며 앞으로의 확률이 아닙니다. 다른 기간에서는 평균 4~6%p 어긋났습니다. 승률이 높아도 평균이 마이너스면 오래 할수록 손해입니다.")
 
 @st.cache_data(ttl=600)
 def refreshed_records():
@@ -34,7 +51,7 @@ def stats(rets):
     c3.metric("평균 수익", f"{rets.mean():+.2f}%" if len(rets) else "-")
 
 def tab_check(stock):
-    if not st.button("🔍 조건 확인", type="primary", use_container_width=True):
+    if not st.button("🔍 지금 가격 승률 보기", type="primary", use_container_width=True):
         return
     if stock is None:
         st.warning("먼저 종목을 선택해 주세요.")
@@ -42,6 +59,8 @@ def tab_check(stock):
     df = get_chart(stock["Code"], 600)
     r = df.iloc[-1]
     st.metric(f"{df.index[-1]:%Y-%m-%d} 종가", f"{r['Close']:,.0f}원")
+    show_outlook(core.outlook(r, stock["Market"], get_market_up()), r["Close"])
+    st.divider()
     checks = [("주가가 20일선 위", r["Close"] > r["MA20"]), ("20일선이 60일선 위", r["MA20"] > r["MA60"]),
               (f"52주 고가의 95% 이상 (현재 {r['Near_High']:.1f}%)", r["Near_High"] >= 95),
               (f"거래량 평균의 150% 이상 (현재 {r['Vol_Ratio']:.0f}%)", r["Vol_Ratio"] >= 150)]
@@ -88,7 +107,10 @@ def tab_scan():
         day, picks = st.session_state["scan"]
         st.subheader(f"{day} 기준 {len(picks)}종목")
         if picks:
-            st.dataframe(pd.DataFrame(picks)[["name", "code", "close", "vol", "near_high"]].rename(columns={
+            table = pd.DataFrame(picks)
+            table["판정"] = [p["outlook"]["verdict"] if p["outlook"] else "-" for p in picks]
+            table["과거 승률"] = [f"약 {max(x['win'] for x in p['outlook']['plans'])}%" if p["outlook"] else "-" for p in picks]
+            st.dataframe(table[["name", "판정", "과거 승률", "code", "close", "vol", "near_high"]].rename(columns={
                 "name": "종목", "code": "코드", "close": "종가", "vol": "거래량(%)", "near_high": "52주 고가 대비(%)"}), use_container_width=True, hide_index=True)
         else:
             st.info("조건에 맞는 종목이 없습니다.")
