@@ -2,6 +2,7 @@ name: Research Data
 on:
   push:
     branches: ['research/data']
+permissions: {contents: read, actions: read}
 jobs:
   data:
     runs-on: ubuntu-latest
@@ -10,5 +11,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
       - run: pip install -q finance-datareader pandas pyarrow numba google-genai beautifulsoup4
-      - run: python research/fetch.py
+      - uses: actions/download-artifact@v4
+        with: {name: prices, run-id: 51913891889, github-token: "${{ github.token }}"}
+      - run: "[ -f prices.parquet ] || find . -name prices.parquet -exec cp {} . ';'"
       - run: python -W ignore research/calibrate.py
