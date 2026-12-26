@@ -2,8 +2,19 @@ name: Daily Evening Swing Scanner
 
 on:
   schedule:
+    # UTC 11:05 = 한국시간(KST) 평일 저녁 20:05
     - cron: '5 11 * * 1-5'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '시험 실행 (텔레그램 전송과 기록 저장 안 함)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency: swing-scanner
 
 jobs:
   run-scanner:
@@ -19,11 +30,22 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install finance-datareader yfinance pandas numpy requests google-genai beautifulsoup4
+          pip install finance-datareader pandas requests google-genai beautifulsoup4
 
       - name: Run daily telegram report
         env:
+          DRY_RUN: ${{ inputs.dry_run }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python daily_telegram.py
+
+      - name: Save recommendation records
+        run: |
+          [ -d history ] && git add history
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "추천 기록 업데이트"
+          git pull --rebase origin main
+          git push
