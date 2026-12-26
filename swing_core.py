@@ -189,13 +189,21 @@ def save_records(records):
         json.dump(records, f, ensure_ascii=False, indent=1)
 
 def update_records(records):
-    """끝나지 않은 추천의 결과를 새 시세로 갱신"""
+    """끝나지 않은 추천의 결과를 새 시세로 갱신. 같은 기간 코스피 수익률도 함께 적는다."""
+    try:
+        kospi = load_prices("KS11", 200)
+    except Exception as e:
+        print(f"[코스피 조회 실패] {e}", flush=True)
+        kospi = None
     for r in records:
         if r.get("status") in ("종료", "매수불가"):
             continue
         try:
             df = load_prices(r["code"], 120)
             r.update(simulate(df, df.index.get_loc(pd.Timestamp(r["date"])), r.get("hold", HOLD), r.get("tp", TP), r.get("sl", SL)))
+            if kospi is not None and r.get("entry_date"):
+                span = kospi.loc[r["entry_date"]:r.get("exit_date")]
+                r["kospi"] = round(float(span["Close"].iloc[-1] / span["Open"].iloc[0] - 1) * 100, 2)
         except Exception as e:
             print(f"[기록 갱신 실패] {r['name']}: {e}", flush=True)
     return records
@@ -204,4 +212,5 @@ def summary(records):
     done = [r["ret"] for r in records if r.get("status") == "종료"]
     if not done:
         return None
-    return {"건수": len(done), "승률": round(sum(x > 0 for x in done) / len(done) * 100, 1), "평균": round(sum(done) / len(done), 2)}
+    ks = [r["kospi"] for r in records if r.get("status") == "종료" and r.get("kospi") is not None]
+    return {"코스피": round(sum(ks) / len(ks), 2) if len(ks) == len(done) else None, "건수": len(done), "승률": round(sum(x > 0 for x in done) / len(done) * 100, 1), "평균": round(sum(done) / len(done), 2)}

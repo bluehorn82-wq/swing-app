@@ -119,7 +119,7 @@ def tab_records():
     else:
         df = pd.DataFrame(records)
         stats(df.loc[df["status"] == "종료", "ret"] if "ret" in df else pd.Series(dtype=float))
-        cols = {"date": "추천일", "name": "종목", "status": "상태", "entry": "매수가", "exit": "매도가", "reason": "사유", "ret": "수익률(%)"}
+        cols = {"date": "추천일", "name": "종목", "status": "상태", "entry": "매수가", "exit": "매도가", "reason": "사유", "ret": "수익률(%)", "kospi": "같은 기간 코스피(%)"}
         st.dataframe(df.reindex(columns=list(cols)).rename(columns=cols).iloc[::-1], use_container_width=True, hide_index=True)
     if os.path.exists(OLD_HISTORY):
         with st.expander("예전 방식으로 저장된 추천 기록"):

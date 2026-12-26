@@ -4,6 +4,7 @@ import urllib.request, urllib.parse
 import xml.etree.ElementTree as ET
 from google import genai
 import swing_core as core
+from crosscheck import crosscheck
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN", "")
@@ -18,6 +19,8 @@ def send_telegram(text: str):
     data = urllib.parse.urlencode({"chat_id": TELEGRAM_CHAT_ID, "text": text, "disable_web_page_preview": True}).encode("utf-8")
     urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage", data=data), timeout=15)
 
+LAST_TITLES = {}   # 교차점검이 같은 제목을 보도록 보관
+
 def summarize_news(stock_name):
     """최근 3일 뉴스 요약. 참고용이며 종목 선정이나 점수에는 쓰지 않는다."""
     try:
@@ -29,6 +32,7 @@ def summarize_news(stock_name):
     if not items:
         return "최근 3일 뉴스 없음", ""
     link = items[0].findtext("link") or ""
+    LAST_TITLES[stock_name] = [i.findtext("title") or "" for i in items]
     prompt = (f"아래는 '{stock_name}' 관련 최근 뉴스 제목입니다. 제목에 있는 사실만으로 왜 주목받는지 한 문장(60자 안)으로 요약하세요. "
               "주가 전망이나 매수 의견은 쓰지 말고, 이유가 없으면 '뚜렷한 이유 확인 안 됨'이라고만 쓰세요.\n" + "\n".join(f"- {i.findtext('title')}" for i in items))
     client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
@@ -96,7 +100,8 @@ def main():
         news, link = summarize_news(p["name"])
         lines += [f"{MEDAL[i]} {p['name']} ({p['code']}) {p['close']:,}원", f"👉 과거 승률 약 {p['win']}% · {p['verdict']}",
                   f"   {p['hold']}거래일 안 목표 {p['target']:,}원(+{p['tp']}%) / 손절 {p['stop']:,}원(-{p['sl']}%)",
-                  f"   비슷한 사례 {p['n']:,}건, 거래당 평균 {p['avg']:+.2f}%", f"   📰 {news}"]
+                  f"   비슷한 사례 {p['n']:,}건, 거래당 평균 {p['avg']:+.2f}%", f"   📰 {news}",
+                  "   " + crosscheck(p["name"], news, LAST_TITLES.get(p["name"], []))]
         if link:
             lines.append(f"   🔗 {link}")
         lines.append("")
@@ -106,7 +111,7 @@ def main():
         lines += [f"• {r['name']} ({r['date']}) {r['reason']} {r['ret']:+.2f}%" for r in closed] + [""]
     s = core.summary(records)
     if s:
-        lines.append(f"📒 실제 성적: {s['건수']}건 · 승률 {s['승률']}% · 평균 {s['평균']:+.2f}%")
+        lines.append(f"📒 실제 성적: {s['건수']}건 · 승률 {s['승률']}% · 평균 {s['평균']:+.2f}%" + (f" (같은 기간 코스피 {s['코스피']:+.2f}%)" if s.get("코스피") is not None else ""))
     lines.append("ℹ️ 비슷했던 과거 사례의 비율이지 앞으로의 확률이 아닙니다. '관망'은 사도 유리하다는 증거가 없다는 뜻입니다.")
     send_telegram("\n".join(lines))
 
