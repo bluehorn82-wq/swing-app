@@ -1,7 +1,9 @@
-name: Daily Evening Swing Scanner
+name: Daily Swing Scanner
 
 on:
   schedule:
+    # UTC 22:50 = 한국시간(KST) 평일 아침 07:50 (UTC로는 전날)
+    - cron: '50 22 * * 0-4'
     # UTC 11:05 = 한국시간(KST) 평일 저녁 20:05
     - cron: '5 11 * * 1-5'
   workflow_dispatch:
@@ -30,7 +32,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install finance-datareader pandas requests google-genai beautifulsoup4
+          pip install exchange-calendars finance-datareader pandas requests google-genai beautifulsoup4
 
       - name: Run daily telegram report
         env:

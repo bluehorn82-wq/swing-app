@@ -9,7 +9,7 @@ import FinanceDataReader as fdr
 import pandas as pd
 
 HOLD, TP, SL, COST = 15, 20.0, 7.0, 0.35      # 보유 거래일, 익절%, 손절%, 왕복 비용%
-UNIVERSE, LIQUID, TOP = 500, 100, 5           # 시총 상위 500 중 20일 평균 거래대금 상위 100, 하루 최대 5개
+UNIVERSE, LIQUID, TOP = 500, 100, 3           # 시총 상위 500 중 20일 평균 거래대금 상위 100, 하루 최대 3개
 VERIFIED = {"기간": "2024.7~2026.12", "건수": 1223, "승률": 37.0, "평균": 0.60, "초과": 0.15}
 RECORDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "history", "records.json")
 LISTING = os.path.join(os.path.dirname(RECORDS), "listing.csv")
@@ -138,7 +138,7 @@ def backtest(df, hold=HOLD, tp=TP, sl=SL):
     return pd.DataFrame(trades)
 
 def scan(progress=None):
-    """오늘 조건에 맞는 종목. (기준일, 목록)을 돌려준다."""
+    """비슷한 상태의 과거 승률이 가장 높은 종목. (기준일, 목록)을 돌려준다."""
     k = load_listing()
     save_listing(k)
     up = market_up()
@@ -163,9 +163,19 @@ def scan(progress=None):
     today = max(d for d, _ in last.values())
     rows = [(c, r) for c, (d, r) in last.items() if d == today]
     rows = sorted(rows, key=lambda x: -x[1]["Amt20"])[:LIQUID]
-    hits = sorted([(c, r) for c, r in rows if r["Signal"] and not r["Halted"]], key=lambda x: -x[1]["Near_High"])[:TOP]
-    return f"{today:%Y-%m-%d}", [{"date": f"{today:%Y-%m-%d}", "code": c, "name": names[c], "close": int(r["Close"]),
-                                 "vol": int(r["Vol_Ratio"]), "near_high": round(float(r["Near_High"]), 1), "outlook": outlook(r, market[c], up)} for c, r in hits]
+    picks = []
+    for c, r in rows:
+        o = None if r["Halted"] else outlook(r, market[c], up)
+        # 승률이 높아도 과거 평균이 손해였던 방법은 뺀다
+        plans = [p for p in o["plans"] if p["avg"] > 0] if o else []
+        if plans:
+            best = max(plans, key=lambda p: (p["win"], p["avg"]))
+            picks.append({"date": f"{today:%Y-%m-%d}", "code": c, "name": names[c], "close": int(r["Close"]),
+                          "verdict": "분할매수 관점" if best["good"] else "관망", "amt": float(r["Amt20"]),
+                          **{k: best[k] for k in ("win", "avg", "n", "hold", "tp", "sl", "target", "stop")}})
+    # 비슷한 상태의 종목은 승률이 같으므로, 같으면 거래대금이 큰 순
+    picks.sort(key=lambda p: (-p["win"], -p["avg"], -p["amt"]))
+    return f"{today:%Y-%m-%d}", picks[:TOP]
 
 def load_records():
     if not os.path.exists(RECORDS):
@@ -185,7 +195,7 @@ def update_records(records):
             continue
         try:
             df = load_prices(r["code"], 120)
-            r.update(simulate(df, df.index.get_loc(pd.Timestamp(r["date"]))))
+            r.update(simulate(df, df.index.get_loc(pd.Timestamp(r["date"])), r.get("hold", HOLD), r.get("tp", TP), r.get("sl", SL)))
         except Exception as e:
             print(f"[기록 갱신 실패] {r['name']}: {e}", flush=True)
     return records

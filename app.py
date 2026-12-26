@@ -75,7 +75,8 @@ def tab_check(stock):
         st.link_button("뉴스 보기", link)
 
 def tab_backtest(stock):
-    st.caption("신호 다음 거래일 시가에 사고, 거래 비용 0.35%를 뺀 결과입니다.")
+    st.caption(f"조건({core.RULE_TEXT})이 맞은 다음 거래일 시가에 사고, 거래 비용 0.35%를 뺀 결과입니다. "
+               f"전체 종목 검증({V['기간']}, {V['건수']:,}건)에서는 승률 {V['승률']}%, 평균 {V['평균']:+.2f}%로 다른 종목과 뚜렷한 차이가 없었습니다.")
     c1, c2, c3 = st.columns(3)
     hold = c1.slider("보유 거래일", 3, 20, core.HOLD)
     tp = c2.slider("익절(%)", 3.0, 30.0, core.TP, 1.0)
@@ -96,24 +97,19 @@ def tab_backtest(stock):
         "entry_date": "매수일", "entry": "매수가", "exit_date": "매도일", "exit": "매도가", "reason": "사유", "ret": "수익률(%)"}), use_container_width=True)
 
 def tab_scan():
-    st.write(f"**검색 조건:** {core.RULE_TEXT}")
-    st.caption("시총 상위 500 중 거래대금 상위 100종목에서 고가에 가까운 순으로 최대 5개를 고릅니다. 텔레그램 알림과 같은 규칙입니다.")
-    if st.button("🔥 지금 검색 (2~3분)", type="primary", use_container_width=True):
+    st.caption("시총 상위 500 중 거래대금 상위 100종목에서, 비슷한 상태의 과거 승률이 높은 순으로 최대 3개를 고릅니다. 텔레그램 알림과 같은 규칙입니다.")
+    if st.button("🔥 승률 높은 종목 찾기 (2~3분)", type="primary", use_container_width=True):
         bar = st.progress(0.0)
-        day, picks = core.scan(bar.progress)
+        st.session_state["scan"] = core.scan(bar.progress)
         bar.empty()
-        st.session_state["scan"] = (day, picks)
     if "scan" in st.session_state:
         day, picks = st.session_state["scan"]
-        st.subheader(f"{day} 기준 {len(picks)}종목")
-        if picks:
-            table = pd.DataFrame(picks)
-            table["판정"] = [p["outlook"]["verdict"] if p["outlook"] else "-" for p in picks]
-            table["과거 승률"] = [f"약 {max(x['win'] for x in p['outlook']['plans'])}%" if p["outlook"] else "-" for p in picks]
-            st.dataframe(table[["name", "판정", "과거 승률", "code", "close", "vol", "near_high"]].rename(columns={
-                "name": "종목", "code": "코드", "close": "종가", "vol": "거래량(%)", "near_high": "52주 고가 대비(%)"}), use_container_width=True, hide_index=True)
-        else:
-            st.info("조건에 맞는 종목이 없습니다.")
+        st.subheader(f"{day} 종가 기준 {len(picks)}종목")
+        for p in picks:
+            st.write(f"**{p['name']}** ({p['code']}) {p['close']:,}원  \n👉 과거 승률 약 **{p['win']}%** · **{p['verdict']}**  \n"
+                     f"{p['hold']}거래일 안 목표 {p['target']:,}원(+{p['tp']}%) / 손절 {p['stop']:,}원(-{p['sl']}%) · 거래당 평균 {p['avg']:+.2f}%")
+        if not picks:
+            st.info("오늘은 보낼 만한 종목이 없습니다.")
 
 def tab_records():
     st.caption("매일 저녁 텔레그램으로 보낸 추천의 실제 결과입니다. 자동으로 쌓이고 지울 수 없습니다.")
@@ -133,8 +129,7 @@ def tab_records():
             st.download_button("내려받기", json.dumps(old, ensure_ascii=False, indent=2), file_name="swing_history.json")
 
 st.title("📈 1~2주 단기 스윙 검색기")
-st.warning(f"과거 검증({V['기간']}, {V['건수']:,}건): 승률 {V['승률']}%, 거래당 평균 {V['평균']:+.2f}%. "
-           f"같은 날 다른 종목보다 {V['초과']:+.2f}%p로 뚜렷한 차이가 없었습니다. 매수 신호가 아니라 관심종목을 추리는 용도로 쓰세요.")
+st.caption("승률은 비슷했던 과거 사례의 비율이며 앞으로의 확률이 아닙니다. '관망'은 사도 유리하다는 증거가 없다는 뜻입니다.")
 stocks = get_stocks()
 sel = st.selectbox("종목 선택", stocks["Display"].tolist(), index=None, placeholder="예: 삼성전자, SK하이닉스...")
 stock = stocks[stocks["Display"] == sel].iloc[0] if sel else None

@@ -4,7 +4,7 @@
 
 ## 구성
 - `swing_core.py`: 검색 규칙, 매매 계산, 추천 기록. 규칙은 이 파일 한 곳에서만 바꾼다.
-- `daily_telegram.py`: 평일 20:05(KST) 검색 후 텔레그램 전송. GitHub Actions `schedule.yml`이 실행한다.
+- `daily_telegram.py`: 평일 07:50과 20:05(KST)에 과거 승률이 높은 1~3종목을 텔레그램으로 전송 (사용자 요청). 추천 기록은 저녁 것만 남긴다. GitHub Actions `schedule.yml`이 실행한다.
 - `history/records.json`: 추천의 실제 결과. Actions가 자동으로 커밋한다. 손으로 고치거나 지우지 않는다.
 - `app.py`: Streamlit 앱. `auth.py`가 Secrets의 `APP_PASSWORD`로 잠근다.
 
@@ -25,4 +25,4 @@
 - 매수 가격은 신호 다음 거래일 시가로 계산한다.
 - 새 조건은 하나씩, 고르는 구간과 채점 구간을 나눠 시험한다.
 - 키와 비밀번호는 코드나 로그에 남기지 않는다. 저장소가 공개 상태다.
-- 바꾼 뒤에는 `schedule.yml`을 dry_run=true로 돌려 확인한다. 이때는 전송도 저장도 하지 않는다.
+- 바꾼 뒤에는 `schedule.yml`을 dry_run=true로 돌려 확인한다. 이때는 전송도 추천 기록 저장도 하지 않는다. 종목 목록 파일은 갱신될 수 있다.

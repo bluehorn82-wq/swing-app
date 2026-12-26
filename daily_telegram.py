@@ -40,50 +40,77 @@ def summarize_news(stock_name):
             print(f"[뉴스 요약 실패] {model}: {str(e)[:120]}", flush=True)
     return "AI 요약 실패", link
 
-def kst_today():
-    return datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d")
+MEDAL = ["🥇", "🥈", "🥉"]
+
+def kst_now():
+    return datetime.now(timezone(timedelta(hours=9)))
+
+def is_trading_day(day):
+    """아침에는 아직 오늘 시세가 없으므로 거래소 달력으로 휴장일을 거른다."""
+    try:
+        import exchange_calendars as xc
+        return bool(xc.get_calendar("XKRX").is_session(day))
+    except Exception as e:
+        print(f"[휴장일 확인 실패] {str(e)[:100]}", flush=True)
+        return True
+
+def us_close():
+    """간밤 미국 증시. 실패하면 빈 문자열."""
+    out = []
+    for name, code in (("나스닥", "IXIC"), ("S&P500", "US500")):
+        try:
+            c = core.load_prices(code, 15)["Close"].dropna()
+            out.append(f"{name} {(c.iloc[-1] / c.iloc[-2] - 1) * 100:+.2f}% ({c.index[-1]:%m/%d})")
+        except Exception as e:
+            print(f"[미국 지수 조회 실패] {name}: {str(e)[:100]}", flush=True)
+    return " · ".join(out)
 
 def main():
+    now = kst_now()
+    today, morning = now.strftime("%Y-%m-%d"), now.hour < 12
+    if morning and not DRY_RUN and not is_trading_day(today):
+        print("오늘은 휴장일이라 보내지 않습니다.", flush=True)
+        return
     day, picks = core.scan()
-    if not DRY_RUN and day != kst_today():
+    if not morning and not DRY_RUN and day != today:
         print(f"오늘은 휴장일이라 보내지 않습니다. (마지막 거래일 {day})", flush=True)
         return
     records = core.load_records()
-    if any(r["date"] == day for r in records):
+    if not morning and any(r["date"] == day for r in records):
         print(f"{day} 결과는 이미 보냈습니다. (재실행)", flush=True)
         return
     before = {(r["date"], r["code"]) for r in records if r.get("status") == "종료"}
     core.update_records(records)
     closed = [r for r in records if r.get("status") == "종료" and (r["date"], r["code"]) not in before]
 
-    v = core.VERIFIED
-    lines = [f"📊 [{day} 스윙 검색기] {len(picks)}종목", ""]
+    lines = [f"{'🌅 아침' if morning else '🌙 저녁'} 과거 승률 높은 종목 TOP {len(picks)}", f"{day} 종가 기준"]
+    if morning:
+        us = us_close()
+        if us:
+            lines.append(f"🇺🇸 {us}")
+    lines.append("")
     if not picks:
-        lines += ["오늘은 조건에 맞는 종목이 없습니다.", ""]
-    for i, p in enumerate(picks, 1):
+        lines += ["오늘은 보낼 만한 종목이 없습니다. (관망)", ""]
+    for i, p in enumerate(picks):
         news, link = summarize_news(p["name"])
-        lines += [f"{i}. {p['name']} ({p['code']}) {p['close']:,}원",
-                  f"   거래량 평균의 {p['vol']}% · 52주 고가의 {p['near_high']}%", f"   📰 {news}"]
-        o = p["outlook"]
-        if o:
-            best = o["plans"][0]
-            lines.insert(len(lines) - 1, f"   👉 {o['verdict']} · 비슷했던 과거 승률 약 {best['win']}% ({best['hold']}일 안 +{best['tp']}% / -{best['sl']}% 기준, 평균 {best['avg']:+.2f}%)")
+        lines += [f"{MEDAL[i]} {p['name']} ({p['code']}) {p['close']:,}원", f"👉 과거 승률 약 {p['win']}% · {p['verdict']}",
+                  f"   {p['hold']}거래일 안 목표 {p['target']:,}원(+{p['tp']}%) / 손절 {p['stop']:,}원(-{p['sl']}%)",
+                  f"   비슷한 사례 {p['n']:,}건, 거래당 평균 {p['avg']:+.2f}%", f"   📰 {news}"]
         if link:
             lines.append(f"   🔗 {link}")
         lines.append("")
         time.sleep(1.5)
-    if picks:
-        lines += [f"⚙️ 계산 기준: 다음 거래일 시가 매수, +{core.TP:g}% 익절 / -{core.SL:g}% 손절, 최대 {core.HOLD}거래일", ""]
-    if closed:
+    if closed and not morning:
         lines.append("🔔 새로 끝난 추천")
-        lines += [f"• {r['name']} ({r['date']} 추천) {r['reason']} {r['ret']:+.2f}%" for r in closed] + [""]
+        lines += [f"• {r['name']} ({r['date']}) {r['reason']} {r['ret']:+.2f}%" for r in closed] + [""]
     s = core.summary(records)
-    lines.append(f"📒 실제 추천 성적: {s['건수']}건 · 승률 {s['승률']}% · 평균 {s['평균']:+.2f}%" if s else "📒 실제 추천 성적: 아직 끝난 추천 없음")
-    lines.append(f"🧪 과거 검증({v['기간']}): 승률 {v['승률']}% · 평균 {v['평균']:+.2f}%. 같은 날 다른 종목과 뚜렷한 차이가 없었으니 관심종목 참고용으로만 보세요.")
+    if s:
+        lines.append(f"📒 실제 성적: {s['건수']}건 · 승률 {s['승률']}% · 평균 {s['평균']:+.2f}%")
+    lines.append("ℹ️ 비슷했던 과거 사례의 비율이지 앞으로의 확률이 아닙니다. '관망'은 사도 유리하다는 증거가 없다는 뜻입니다.")
     send_telegram("\n".join(lines))
 
-    if not DRY_RUN:
-        core.save_records(records + [{**{k: v for k, v in p.items() if k != "outlook"}, "status": "대기"} for p in picks])
+    if not DRY_RUN and not morning:   # 추천 기록은 하루 한 번, 저녁 것만 남긴다
+        core.save_records(records + [{**{k: v for k, v in p.items() if k != "amt"}, "status": "대기"} for p in picks])
 
 if __name__ == "__main__":
     try:
