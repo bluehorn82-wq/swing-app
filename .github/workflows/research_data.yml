@@ -11,4 +11,4 @@ jobs:
         with: {python-version: '3.11'}
       - run: pip install -q finance-datareader pandas pyarrow numba google-genai beautifulsoup4
       - run: python research/fetch.py
-      - run: python -W ignore research/improve.py
+      - run: python -W ignore research/calibrate.py
