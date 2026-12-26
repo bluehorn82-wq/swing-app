@@ -9,7 +9,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
-      - run: pip install -q finance-datareader pandas pyarrow
+      - run: pip install -q finance-datareader pandas pyarrow numba google-genai beautifulsoup4
       - run: python research/fetch.py
-      - uses: actions/upload-artifact@v4
-        with: {name: prices, path: "./*.*", retention-days: 3}
+      - run: python -W ignore research/compare.py
