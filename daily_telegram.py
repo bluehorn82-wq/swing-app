@@ -31,9 +31,10 @@ def summarize_news(stock_name):
     link = items[0].findtext("link") or ""
     prompt = (f"아래는 '{stock_name}' 관련 최근 뉴스 제목입니다. 제목에 있는 사실만으로 왜 주목받는지 한 문장(60자 안)으로 요약하세요. "
               "주가 전망이나 매수 의견은 쓰지 말고, 이유가 없으면 '뚜렷한 이유 확인 안 됨'이라고만 쓰세요.\n" + "\n".join(f"- {i.findtext('title')}" for i in items))
-    for model in MODELS if GEMINI_API_KEY else []:
+    client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
+    for model in MODELS if client else []:
         try:
-            text = (genai.Client(api_key=GEMINI_API_KEY).models.generate_content(model=model, contents=prompt).text or "").strip()
+            text = (client.models.generate_content(model=model, contents=prompt).text or "").strip()
             if text:
                 return text.splitlines()[0], link
         except Exception as e:
