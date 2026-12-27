@@ -1,5 +1,6 @@
 import json, os
 import pandas as pd
+import requests
 import streamlit as st
 
 st.set_page_config(page_title="단기 스윙 검색기", page_icon="📈", layout="centered")
@@ -26,6 +27,46 @@ def get_chart(code, days):
 def get_market_up():
     return core.market_up()
 
+CHAT_SIGNALS_URL = "https://raw.githubusercontent.com/bluehorn82-wq/swing-app/main/chat/signals/latest.json"
+CHAT_SIGNALS_LOCAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chat", "signals", "latest.json")
+CHAT_DISCLAIMER = "단톡방 언급 참고용 · 검증 안 됨 · 매수 근거 아님"
+CHAT_TONE = {"bullish": "긍정", "bearish": "부정", "neutral": "중립"}
+CHAT_CATEGORY = {"crypto": "크립토", "overseas": "해외", "macro": "매크로"}
+
+@st.cache_data(ttl=300)
+def load_chat_signals():
+    """단톡방 하루치 집계. GitHub에서 먼저 받고, 실패하면 저장소 안 파일을 쓴다. 없거나 깨져도 앱은 계속 돈다."""
+    try:
+        res = requests.get(CHAT_SIGNALS_URL, timeout=5)
+        if res.status_code == 200:
+            data = res.json()
+            if isinstance(data, dict):
+                return data
+    except Exception:
+        pass
+    try:
+        with open(CHAT_SIGNALS_LOCAL, encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+def _chat_time(ts):
+    try:
+        return pd.to_datetime(ts).strftime("%Y-%m-%d %H:%M")
+    except Exception:
+        return str(ts)
+
+def chat_mention(code):
+    """이 종목이 단톡방 집계에 있으면 한 줄 참고 문구를 만든다."""
+    data = load_chat_signals()
+    for s in data.get("stocks") or []:
+        if str(s.get("code", "")).zfill(6) == str(code):
+            rooms = ", ".join(s.get("rooms") or [])
+            return (f"💬 최근 단톡방 언급: {s.get('mentions', 0)}회 ({rooms}) — "
+                    f"{s.get('summary_1line', '')} · 참고용")
+    return None
+
 def show_outlook(o, price):
     if o is None:
         st.info("거래가 적거나 상장된 지 얼마 안 돼 승률을 계산하지 않습니다.")
@@ -51,6 +92,9 @@ def stats(rets):
     c3.metric("평균 수익", f"{rets.mean():+.2f}%" if len(rets) else "-")
 
 def tab_check(stock):
+    mention = chat_mention(stock["Code"]) if stock is not None else None
+    if mention:
+        st.caption(mention)
     if not st.button("🔍 지금 가격 승률 보기", type="primary", use_container_width=True):
         return
     if stock is None:
@@ -128,12 +172,43 @@ def tab_records():
             st.dataframe(pd.DataFrame(old), use_container_width=True)
             st.download_button("내려받기", json.dumps(old, ensure_ascii=False, indent=2), file_name="swing_history.json")
 
+def tab_chat():
+    data = load_chat_signals()
+    if not data:
+        st.info("단톡방 요약을 아직 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.")
+        return
+    st.caption(f"업데이트 {_chat_time(data.get('updated_at', ''))} · {data.get('disclaimer', CHAT_DISCLAIMER)}")
+    st.subheader("방별 최근 하루 메시지")
+    for rm in data.get("rooms") or []:
+        st.markdown(f"**{rm.get('name', '')}** · {rm.get('messages_24h', 0)}건  \n{rm.get('topic_1line', '')}")
+    st.divider()
+    st.subheader("종목별 언급")
+    stocks = data.get("stocks") or []
+    if not stocks:
+        st.info("최근 하루 동안 종목 언급이 없었습니다.")
+    for s in stocks:
+        rooms = ", ".join(s.get("rooms") or [])
+        tone = CHAT_TONE.get(s.get("tone"), s.get("tone") or "")
+        st.markdown(f"**{s.get('name', '')}** ({s.get('code', '')}) · {s.get('mentions', 0)}회 · {tone}  \n"
+                    f"{s.get('summary_1line', '')}  \n방: {rooms}")
+    st.divider()
+    st.subheader("해외·크립토·매크로 키워드")
+    keys = data.get("keywords") or []
+    if keys:
+        rows = [{"구분": CHAT_CATEGORY.get(k.get("category"), k.get("category") or ""),
+                 "키워드": k.get("keyword", ""),
+                 "언급": k.get("mentions", 0),
+                 "요약": k.get("summary_1line", "")} for k in keys]
+        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+    else:
+        st.info("최근 하루 동안 해외·크립토·매크로 키워드가 없었습니다.")
+
 st.title("📈 1~2주 단기 스윙 검색기")
 st.caption("승률은 비슷했던 과거 사례의 비율이며 앞으로의 확률이 아닙니다. '관망'은 사도 유리하다는 증거가 없다는 뜻입니다.")
 stocks = get_stocks()
 sel = st.selectbox("종목 선택", stocks["Display"].tolist(), index=None, placeholder="예: 삼성전자, SK하이닉스...")
 stock = stocks[stocks["Display"] == sel].iloc[0] if sel else None
-t1, t2, t3, t4 = st.tabs(["🔍 종목 확인", "📊 백테스트", "🏆 오늘의 검색", "📒 실제 성적"])
+t1, t2, t3, t4, t5 = st.tabs(["🔍 종목 확인", "📊 백테스트", "🏆 오늘의 검색", "📒 실제 성적", "💬 단톡방"])
 with t1:
     tab_check(stock)
 with t2:
@@ -142,3 +217,5 @@ with t3:
     tab_scan()
 with t4:
     tab_records()
+with t5:
+    tab_chat()

@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-27",
+  "updated_at": "2026-12-27T14:50:00+09:00",
+  "period": {"from": "2026-12-26", "to": "2026-12-27"},
+  "disclaimer": "단톡방 언급 참고용 · 검증 안 됨 · 매수 근거 아님",
+  "rooms": [
+    {
+      "name": "S1 겁나빠른 경제 전문 뉴스",
+      "messages_24h": 11,
+      "topic_1line": "경제·시장 속보형 뉴스 11건 — SK하이닉스 HBM4E 양산, 비트코인·ETF·스테이블코인, AI·반도체"
+    },
+    {
+      "name": "1번_비티의 경제 읽고 통찰력 키우기(뉴스요약)",
+      "messages_24h": 4,
+      "topic_1line": "주간 리뷰·칼럼형 글 4건 — 반도체 조정에도 코스피 상승, 큰손 동향 (최신 글 12/26)"
+    },
+    {
+      "name": "성게 주식방",
+      "messages_24h": 0,
+      "topic_1line": "최근 하루 새 글 없음 (마지막 활동 12/24)"
+    },
+    {
+      "name": "정보 드리고4",
+      "messages_24h": 6,
+      "topic_1line": "인사·날씨·안내 메시지 위주 6건 — 종목 언급 없음"
+    }
+  ],
+  "stocks": [
+    {
+      "code": "000660",
+      "name": "SK하이닉스",
+      "mentions": 2,
+      "rooms": ["S1 겁나빠른 경제 전문 뉴스"],
+      "tone": "bullish",
+      "summary_1line": "HBM4E 8단 개발을 마치고 양산 체제에 들어섰다는 소식과, 엔비디아와 함께 자사주 매입을 다룬 기사가 함께 언급됨"
+    },
+    {
+      "code": "271560",
+      "name": "오리온",
+      "mentions": 1,
+      "rooms": ["S1 겁나빠른 경제 전문 뉴스"],
+      "tone": "neutral",
+      "summary_1line": "협력사 포털이 해킹돼 개인정보가 유출됐다는 소식, 주가에 미칠 영향은 아직 불명확"
+    }
+  ],
+  "keywords": [
+    {
+      "keyword": "비트코인",
+      "category": "crypto",
+      "mentions": 2,
+      "summary_1line": "연휴 기간 현물 거래량이 평소의 0.8배로 줄고, 11월 비트코인 ETF에서 최대 순유출(토큰화 주식 40억달러)이 나왔다는 언급"
+    },
+    {
+      "keyword": "만타(MANTA)",
+      "category": "crypto",
+      "mentions": 1,
+      "summary_1line": "빗썸이 만타 입출금을 중단했고 거래는 계속된다는 소식"
+    },
+    {
+      "keyword": "스테이블코인",
+      "category": "crypto",
+      "mentions": 1,
+      "summary_1line": "미국 규제당국이 스테이블코인 규칙을 확정했고, 관련 법안 절차 동의안은 부결됐다는 소식"
+    },
+    {
+      "keyword": "가상자산 보안",
+      "category": "crypto",
+      "mentions": 1,
+      "summary_1line": "북한 해커가 가상자산 탈취 작전에 AI를 활용한 흔적이 나왔다는 소식"
+    },
+    {
+      "keyword": "엔비디아",
+      "category": "overseas",
+      "mentions": 1,
+      "summary_1line": "SK하이닉스와 함께 자사주 매입을 다룬 기사에서 언급"
+    },
+    {
+      "keyword": "비트디어·세기화통",
+      "category": "overseas",
+      "mentions": 1,
+      "summary_1line": "비트디어가 세기화통 지분을 1% 미만 보유 중이며 사업 협력설을 부인했다는 소식"
+    },
+    {
+      "keyword": "시티즌(일본·7762)",
+      "category": "overseas",
+      "mentions": 1,
+      "summary_1line": "반도체 검사용 프로브핀 가공기가 2028년 3월 납품분까지 수주 확정됐고, 2027년 초 증산을 계획한다는 소식"
+    },
+    {
+      "keyword": "AI",
+      "category": "macro",
+      "mentions": 2,
+      "summary_1line": "AI 확산으로 2035년 GDP가 최대 6.94% 늘 수 있으나 금융업 고용은 줄 수 있다는 전망"
+    },
+    {
+      "keyword": "반도체",
+      "category": "macro",
+      "mentions": 3,
+      "summary_1line": "HBM4E 양산·프로브핀 장비 수주 같은 호재와, 반도체가 조정을 받은 한 주에도 코스피가 오른 리뷰"
+    },
+    {
+      "keyword": "코스피",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "반도체가 흔들린 한 주에도 코스피는 올랐다는 주간 리뷰"
+    },
+    {
+      "keyword": "흑연",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "중국의 정제 흑연 수출에서 한국행 비중이 40%로 가장 커졌다는 소식"
+    },
+    {
+      "keyword": "개인정보 유출",
+      "category": "macro",
+      "mentions": 2,
+      "summary_1line": "오리온 협력사 포털 해킹과 토스 임직원 정보 유출 등 보안 사고 소식"
+    }
+  ]
+}

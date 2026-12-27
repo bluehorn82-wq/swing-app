@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-27T14:50:00+09:00",
+  "note": "오픈채팅 4개 방 메타데이터. 공개 저장소에는 원문·개인정보를 올리지 않고 방 이름·건수·요약만 적습니다.",
+  "disclaimer": "단톡방 언급 참고용 · 검증 안 됨 · 매수 근거 아님",
+  "rooms": [
+    {
+      "slug": "s1-fast-economy",
+      "name": "S1 겁나빠른 경제 전문 뉴스",
+      "type": "kakao_openchat",
+      "members": 1084,
+      "muted": true,
+      "speak_mode": "admin_only",
+      "focus": "경제·시장 속보 뉴스 (관리자·봇 자동 게시)",
+      "active": true
+    },
+    {
+      "slug": "biti-economy",
+      "name": "1번_비티의 경제 읽고 통찰력 키우기(뉴스요약)",
+      "type": "kakao_openchat",
+      "members": 3000,
+      "muted": true,
+      "speak_mode": "admin_only",
+      "focus": "주간 뉴스레터·칼럼형 경제 요약",
+      "active": true
+    },
+    {
+      "slug": "seongge-stock",
+      "name": "성게 주식방",
+      "type": "kakao_openchat",
+      "members": 168,
+      "muted": true,
+      "speak_mode": "free",
+      "focus": "자유 채팅·뉴스 요약 공유 (최근 활동 적음)",
+      "active": true
+    },
+    {
+      "slug": "info4",
+      "name": "정보 드리고4",
+      "type": "kakao_openchat",
+      "members": 342,
+      "muted": true,
+      "speak_mode": "free",
+      "focus": "인사·날씨·안내 봇 메시지 위주",
+      "active": true
+    }
+  ]
+}
