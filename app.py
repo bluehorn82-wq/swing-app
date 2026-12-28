@@ -1,4 +1,5 @@
-import json, os
+import concurrent.futures as cf
+import json, math, os
 import pandas as pd
 import requests
 import streamlit as st
@@ -27,6 +28,62 @@ def get_chart(code, days):
 @st.cache_data(ttl=3600)
 def get_market_up():
     return core.market_up()
+
+def norm_code(code):
+    s = str(code or "").strip()
+    if s.endswith(".0"):
+        s = s[:-2]
+    return s.zfill(6) if s else ""
+
+def _finite(v):
+    try:
+        f = float(v)
+        return f if math.isfinite(f) else None
+    except (TypeError, ValueError):
+        return None
+
+def change_pct(rec_price, cur_price):
+    """추천가 대비 현재가 수익률(%). 추천가가 없거나 0 이하면 None."""
+    rec, cur = _finite(rec_price), _finite(cur_price)
+    if rec is None or cur is None or rec <= 0:
+        return None
+    return (cur - rec) / rec * 100
+
+def fmt_won(v):
+    f = _finite(v)
+    return "-" if f is None else f"{int(round(f)):,}원"
+
+def fmt_pct(v):
+    f = _finite(v)
+    return "-" if f is None else f"{f:+.2f}%"
+
+@st.cache_data(ttl=300)
+def latest_closes(codes):
+    """종목코드 → (최근 종가, 기준일). 종목별 실패는 (None, '')로 두고 계속 진행한다."""
+    def one(code):
+        try:
+            close = core.load_prices(code, 20)["Close"].dropna()
+            if close.empty:
+                return code, (None, "")
+            return code, (float(close.iloc[-1]), f"{close.index[-1]:%Y-%m-%d}")
+        except Exception:
+            return code, (None, "")
+    codes = list(dict.fromkeys(c for c in codes if c))
+    with cf.ThreadPoolExecutor(max_workers=6) as pool:
+        return dict(pool.map(one, codes))
+
+def perf_summary(rows):
+    """수익률이 계산된 행들만 모아 상승·하락 건수와 평균을 낸다."""
+    chgs = [r["chg"] for r in rows if r["chg"] is not None]
+    dates = [r["price_date"] for r in rows if r["price_date"]]
+    return {"n": len(chgs), "up": sum(c > 0 for c in chgs), "down": sum(c < 0 for c in chgs),
+            "avg": sum(chgs) / len(chgs) if chgs else None, "date": max(dates) if dates else ""}
+
+def show_perf_summary(s):
+    c1, c2, c3 = st.columns(3)
+    c1.metric("추천가 대비 평균", "-" if s["avg"] is None else f"{s['avg']:+.2f}%")
+    c2.metric("오른 / 내린 종목", f"{s['up']} / {s['down']}" if s["n"] else "-")
+    c3.metric("현재가 기준일", s["date"] or "-")
 
 CHAT_SIGNALS_URL = "https://raw.githubusercontent.com/bluehorn82-wq/swing-app/main/chat/signals/latest.json"
 CHAT_SIGNALS_LOCAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chat", "signals", "latest.json")
@@ -159,18 +216,68 @@ def tab_scan():
 def tab_records():
     st.caption("매일 저녁 텔레그램으로 보낸 추천의 실제 결과입니다. 자동으로 쌓이고 지울 수 없습니다.")
     records = refreshed_records()
+    old = []
+    if os.path.exists(OLD_HISTORY):
+        try:
+            with open(OLD_HISTORY, encoding="utf-8") as f:
+                old = json.load(f)
+            if not isinstance(old, list):
+                old = []
+        except Exception:
+            old = []
+    codes = sorted(({norm_code(r.get("code")) for r in records} |
+                    {norm_code(h.get("종목코드")) for h in old if isinstance(h, dict)}) - {""})
+    prices = latest_closes(tuple(codes))
     if not records:
         st.info("아직 기록이 없습니다. 다음 평일 저녁 알림부터 쌓입니다.")
     else:
         df = pd.DataFrame(records)
         stats(df.loc[df["status"] == "종료", "ret"] if "ret" in df else pd.Series(dtype=float))
-        cols = {"date": "추천일", "name": "종목", "status": "상태", "entry": "매수가", "exit": "매도가", "reason": "사유", "ret": "수익률(%)", "kospi": "같은 기간 코스피(%)"}
-        st.dataframe(df.reindex(columns=list(cols)).rename(columns=cols).iloc[::-1], use_container_width=True, hide_index=True)
-    if os.path.exists(OLD_HISTORY):
+        rows = []
+        for r in records:
+            code = norm_code(r.get("code"))
+            cur, pdate = prices.get(code, (None, ""))
+            rec_price = r.get("close")
+            chg = change_pct(rec_price, cur)
+            rows.append({
+                "추천일": r.get("date", ""), "종목": r.get("name", ""), "코드": code,
+                "추천가": fmt_won(rec_price), "현재가": fmt_won(cur), "수익률(%)": fmt_pct(chg),
+                "상태": r.get("status", ""), "매수가": fmt_won(r.get("entry")), "매도가": fmt_won(r.get("exit")),
+                "사유": r.get("reason", "") or "", "종료 수익률(%)": fmt_pct(r.get("ret")),
+                "같은 기간 코스피(%)": fmt_pct(r.get("kospi")), "chg": chg, "price_date": pdate,
+            })
+        s = perf_summary(rows)
+        if s["n"]:
+            show_perf_summary(s)
+        st.caption("현재가는 최근 종가이고, 수익률(%) = (현재가 − 추천가) ÷ 추천가 × 100(거래 비용 미반영)입니다. "
+                   "종료 수익률(%)은 다음 거래일 시가 매수·거래 비용 0.35%를 뺀 결과입니다.")
+        table = pd.DataFrame([{k: v for k, v in r.items() if k not in ("chg", "price_date")} for r in rows])
+        st.dataframe(table.iloc[::-1], use_container_width=True, hide_index=True)
+    if old:
         with st.expander("예전 방식으로 저장된 추천 기록"):
-            with open(OLD_HISTORY, encoding="utf-8") as f:
-                old = json.load(f)
-            st.dataframe(pd.DataFrame(old), use_container_width=True)
+            old_rows = []
+            for h in old:
+                if not isinstance(h, dict):
+                    continue
+                code = norm_code(h.get("종목코드"))
+                cur, pdate = prices.get(code, (None, ""))
+                rec_price = h.get("추천당시가")
+                chg = change_pct(rec_price, cur)
+                row = {}
+                for k, v in h.items():
+                    row[k] = v
+                    if k == "추천당시가":
+                        row["현재가"], row["수익률(%)"] = fmt_won(cur), fmt_pct(chg)
+                if "추천당시가" not in h:
+                    row["현재가"], row["수익률(%)"] = fmt_won(cur), fmt_pct(chg)
+                row["chg"], row["price_date"] = chg, pdate
+                old_rows.append(row)
+            s = perf_summary(old_rows)
+            if s["n"]:
+                show_perf_summary(s)
+            st.caption("현재가는 최근 종가이고, 수익률(%) = (현재가 − 추천당시가) ÷ 추천당시가 × 100(거래 비용 미반영)입니다.")
+            table = pd.DataFrame([{k: v for k, v in r.items() if k not in ("chg", "price_date")} for r in old_rows])
+            st.dataframe(table, use_container_width=True, hide_index=True)
             st.download_button("내려받기", json.dumps(old, ensure_ascii=False, indent=2), file_name="swing_history.json")
 
 def tab_chat():
