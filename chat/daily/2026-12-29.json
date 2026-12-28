@@ -1,0 +1,362 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-29",
+  "updated_at": "2026-12-29T08:14:00+09:00",
+  "period": {
+    "from": "2026-12-28",
+    "to": "2026-12-29"
+  },
+  "disclaimer": "단톡방 언급 참고용 · 검증 안 됨 · 매수 근거 아님",
+  "rooms": [
+    {
+      "name": "S1 겁나빠른 경제 전문 뉴스",
+      "messages_24h": 45,
+      "topic_1line": "경제·시장 속보형 뉴스 45건 — 의무공개매수제·SG·태성·영우디에스피·CJ대한통운·현대로템·교보증권 공시, 코스피 5100선·코스닥 737.70 마감, 원·달러 1340원 돌파, 29일 개장 전 시그널(삼성전자·SK하이닉스)과 포스코인터·서진시스템·심플랫폼 리포트"
+    },
+    {
+      "name": "1번_비티의 경제 읽고 통찰력 키우기(뉴스요약)",
+      "messages_24h": 13,
+      "topic_1line": "경제툰·프리미엄 칼럼·시황 13건 — 삼전·하이닉스 순매수 급감과 반도체 수급, 12/24 미국·한국 증시, 클라먼 엔론 칼럼, 12/29 '방향성 잃은 반도체주' 요약"
+    },
+    {
+      "name": "성게 주식방",
+      "messages_24h": 8,
+      "topic_1line": "12/28 아침 뉴스 다이제스트 3건(주요신문 헤드라인·신문을 통해 알게 된 것들·간추린 아침뉴스)과 사진 5건 — 반도체 EBSI 143.3·BSI 151, 한미 무역통계·조선 협력, 트럼프 관세 뚫은 K-푸드 (12/29 새 글 없음)"
+    },
+    {
+      "name": "정보 드리고4",
+      "messages_24h": 25,
+      "topic_1line": "타로·운세·날씨·환율 봇 메시지 위주 25건 — 종목 언급 없음 (12/28 원·달러 1336.38원 환율 카드, 12/29 타로 카드 2건)"
+    }
+  ],
+  "stocks": [
+    {
+      "code": "000660",
+      "name": "SK하이닉스",
+      "mentions": 8,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스",
+        "1번_비티의 경제 읽고 통찰력 키우기(뉴스요약)"
+      ],
+      "tone": "neutral",
+      "summary_1line": "12/28 오전시황 '삼전닉스 울고 희토류株 웃고'(美 반도체 수출통제에 코스피 1% 하락)와 비티의 '순매수 절반 뚝'·'외국인은 왜 하이닉스를 샀을까' 칼럼, 12/29 '쏠림 줄었다' 요약·개장 전 시그널(무기한 선물 0.95% 상승·적중률 84%)·외국인 순매수 1위 보도가 엇갈려 중립"
+    },
+    {
+      "code": "005930",
+      "name": "삼성전자",
+      "mentions": 7,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스",
+        "1번_비티의 경제 읽고 통찰력 키우기(뉴스요약)"
+      ],
+      "tone": "neutral",
+      "summary_1line": "12/28 삼전닉스 순매수 절반 뚝·오전시황 약세, 12/29 국장방향예측(삼성전자 1.36%↑)과 개장 전 시그널(무기한 선물 1.31% 하락·적중률 86%)이 엇갈리고 비티도 '반도체 쏠림 줄었다'로 중립"
+    },
+    {
+      "code": "053800",
+      "name": "안랩",
+      "mentions": 1,
+      "rooms": [
+        "1번_비티의 경제 읽고 통찰력 키우기(뉴스요약)"
+      ],
+      "tone": "neutral",
+      "summary_1line": "비티 '삼전닉스 순매수 절반 뚝…안랩 등 보안주에 눈 돌렸다' 요약 제목에서 언급"
+    },
+    {
+      "code": "255220",
+      "name": "SG",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "조달청 아스콘 공급계약이 1048억→1145억으로 증액됐다는 계약 공시 — 주가에 미칠 영향은 아직 불명확"
+    },
+    {
+      "code": "323280",
+      "name": "태성",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "JWMT와 글래스기판 하이브리드 에칭기 공급계약을 맺었다는 소식"
+    },
+    {
+      "code": "143540",
+      "name": "영우디에스피",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "12억 규모 자사주 소각 결정…주주가치 제고 목적이라는 공시"
+    },
+    {
+      "code": "000120",
+      "name": "CJ대한통운",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bearish",
+      "summary_1line": "'내년 영업이익 5400억'을 내걸었지만 증권가는 '글쎄'라는 회의적 시각을 보인다는 기사"
+    },
+    {
+      "code": "064350",
+      "name": "현대로템",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bullish",
+      "summary_1line": "16년 만에 해병대에도 공급…K2 4000억 규모 수주 소식"
+    },
+    {
+      "code": "030610",
+      "name": "교보증권",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "992명의 개인정보가 유출돼 긴급 보안 조치에 나섰다는 소식"
+    },
+    {
+      "code": "047050",
+      "name": "포스코인터내셔널",
+      "mentions": 2,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bullish",
+      "summary_1line": "하나증권 '인니 가스전 지분 인수로 밸류체인·LNG 사업 강화' — 투자의견 '매수'"
+    },
+    {
+      "code": "178320",
+      "name": "서진시스템",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bullish",
+      "summary_1line": "SK증권 'ESS 정상화·반도체 호조에 내년 고성장 기대'"
+    },
+    {
+      "code": "444530",
+      "name": "심플랫폼",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "국가과학AI연구센터 '과학 AI 랩' 구축 우협 선정 소식"
+    }
+  ],
+  "keywords": [
+    {
+      "keyword": "비트코인",
+      "category": "crypto",
+      "mentions": 6,
+      "summary_1line": "현물 ETF 주간 743만6600달러 순유입·하루 1억4134만달러 순유입, 스트래티지 우선주 2억4300만달러 재매입, 공급량 51% 수익 구간, 아침 시황 6,556만원, 연계 상품 250만개, 반등은 안도 랠리"
+    },
+    {
+      "keyword": "가상자산 거래소",
+      "category": "crypto",
+      "mentions": 5,
+      "summary_1line": "고팍스 일부 입출금 재개(매매는 추후 안내), 베트남 첫 가상자산 거래소 라이선스(SCEX), 빗썸 마그마파이낸스 156% 급등, 업비트·빗썸 4분기 상장 비중 57.8%"
+    },
+    {
+      "keyword": "리플 ETF",
+      "category": "crypto",
+      "mentions": 2,
+      "summary_1line": "비트와이즈, 성탄 주간 리플 ETF 순증분 99.1% 차지 / 뉴욕 코인시황서 XRP 5.56% 하락"
+    },
+    {
+      "keyword": "솔라나",
+      "category": "crypto",
+      "mentions": 1,
+      "summary_1line": "솔라나, 토큰화 주식 보유 지갑 240만개로 확대"
+    },
+    {
+      "keyword": "하이퍼리퀴드 ETF",
+      "category": "crypto",
+      "mentions": 1,
+      "summary_1line": "4주 연속 순유입"
+    },
+    {
+      "keyword": "가상자산 재무보유 기업",
+      "category": "crypto",
+      "mentions": 1,
+      "summary_1line": "가상자산 재무보유 기업 105곳 중 36곳 보유량 축소"
+    },
+    {
+      "keyword": "가상자산 해킹",
+      "category": "crypto",
+      "mentions": 1,
+      "summary_1line": "잭엑스비티, 기업 협박 해킹조직 추적…피해액 1억달러"
+    },
+    {
+      "keyword": "S&P 500",
+      "category": "overseas",
+      "mentions": 1,
+      "summary_1line": "12월 24일 0.71% 올라 마감, 미·중 무역 휴전 6개월 연장이 지수를 밀어올렸다는 시황"
+    },
+    {
+      "keyword": "필라델피아 반도체지수",
+      "category": "overseas",
+      "mentions": 1,
+      "summary_1line": "12월 24일 0.90% 내려 — 주가는 올랐는데 반도체만 내렸다는 비티 시황"
+    },
+    {
+      "keyword": "마이크론",
+      "category": "overseas",
+      "mentions": 1,
+      "summary_1line": "미국 반도체지수는 0.84% 올랐지만 마이크론은 1.81% 내렸다는 비티 시황"
+    },
+    {
+      "keyword": "CXMT",
+      "category": "overseas",
+      "mentions": 1,
+      "summary_1line": "CXMT 中군사기업 명단서 제외·쿠바 공습에 반도체주 약세 [월가 업&다운]"
+    },
+    {
+      "keyword": "미·중 무역 휴전",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "미·중 무역 휴전이 내년 7월까지 6개월 연장된 것이 지수를 밀어올렸다는 시황"
+    },
+    {
+      "keyword": "트럼프 반도체 수출통제법",
+      "category": "macro",
+      "mentions": 3,
+      "summary_1line": "트럼프, 서명은 안 하되 발효는 막지 않겠다고 밝힘 / 美 반도체 수출통제에 코스피 1% 하락 / 美 쿠바 공습에 반도체 규제까지"
+    },
+    {
+      "keyword": "트럼프 관세",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "트럼프 관세 장벽 뚫고 K-푸드가 미국 최대 수출 시장 등극 (성게 주요신문 헤드라인)"
+    },
+    {
+      "keyword": "한미 무역통계",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "반도체 슈퍼사이클에 5년 만에 역전된 한미 무역통계 — 트럼프 '한국에 900억달러 적자' vs 한국 집계 흑자 1200억달러, 반도체 3개 품목 267억달러 격차"
+    },
+    {
+      "keyword": "반도체",
+      "category": "macro",
+      "mentions": 10,
+      "summary_1line": "삼전닉스 순매수 절반 뚝·방향성 잃은 반도체주 요약 등 수급 우려와 EBSI 143.3·BSI 151 호조, CXMT·쿠바 공습에 반도체주 약세가 섞여 언급됨"
+    },
+    {
+      "keyword": "코스피",
+      "category": "macro",
+      "mentions": 5,
+      "summary_1line": "12/28 오전시황 1% 하락·5100선 턱걸이 마감, 12/29 국장방향예측 0.94%↑·비티 시황 5,139.09(2.05%↓)"
+    },
+    {
+      "keyword": "코스닥",
+      "category": "macro",
+      "mentions": 2,
+      "summary_1line": "12/28 0.06% 오른 737.70에 마감, 12/24에는 0.45% 하락"
+    },
+    {
+      "keyword": "원·달러 환율",
+      "category": "macro",
+      "mentions": 3,
+      "summary_1line": "1335.8원 마감 후 1340원 돌파, 정보 드리고4 환율 카드에서도 1336.38원으로 표시됨"
+    },
+    {
+      "keyword": "금리",
+      "category": "macro",
+      "mentions": 2,
+      "summary_1line": "고금리 파킹통장 출시 잇달아, 비트코인 반등 변수로 금리·AI 자금 쏠림 언급"
+    },
+    {
+      "keyword": "개인정보 유출",
+      "category": "macro",
+      "mentions": 2,
+      "summary_1line": "4대 은행에 토스까지 뚫려 올해 759만건, 교보증권 992명 유출·긴급 보안 조치"
+    },
+    {
+      "keyword": "희토류",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "美 반도체 수출통제에 삼전닉스는 울고 희토류주는 웃었다는 오전시황"
+    },
+    {
+      "keyword": "조선",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "성게 헤드라인에서 선박 업황 호조(127.4)와 한미 조선 협력 돌파가 언급됨"
+    },
+    {
+      "keyword": "AI",
+      "category": "macro",
+      "mentions": 2,
+      "summary_1line": "비트코인 반등 변수로 AI 자금 쏠림, 심플랫폼 국가과학AI연구센터 '과학 AI 랩' 구축 우협 선정"
+    },
+    {
+      "keyword": "의무공개매수제",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "자본시장의 뜨거운 감자로 떠오른 의무공개매수제를 풀어 설명하는 주요 뉴스"
+    },
+    {
+      "keyword": "보안주",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "삼전닉스 순매수 급감 보도 제목에서 안랩 등 보안주로 눈을 돌렸다는 언급"
+    },
+    {
+      "keyword": "대주주 양도세·배당",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "12월 28일이 대주주 양도세 기준일이자 12월 결산 기업 배당을 받기 위한 마지막 매수일이라는 시황"
+    },
+    {
+      "keyword": "배당락",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "12/29은 배당락일이고 30일이 올해 마지막 거래일이라는 비티 시황"
+    },
+    {
+      "keyword": "공정가액 합병",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "상장회사 합병, 이제 시가 아닌 '공정가액'이 원칙 [서이헌의 법과 기업]"
+    },
+    {
+      "keyword": "LNG·가스전",
+      "category": "macro",
+      "mentions": 2,
+      "summary_1line": "포스코인터내셔널, 인니 가스전 인수로 LNG 사업 강화 — 하나증권 투자의견 '매수'"
+    },
+    {
+      "keyword": "ESS",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "서진시스템, ESS 정상화·반도체 호조에 내년 고성장 기대 (SK증권)"
+    },
+    {
+      "keyword": "미국채·연준",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "연준 보관 미 국채, 주간 증가폭 50억달러로 둔화"
+    },
+    {
+      "keyword": "양자 보안",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "비트코인 반등은 안도 랠리…양자 보안·금리·AI 자금 쏠림이 변수"
+    },
+    {
+      "keyword": "삼성디스플레이 AR",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "삼성디스플레이, 에브리사이트와 손잡고 RGB 올레도스 AR 솔루션 개발"
+    }
+  ]
+}
