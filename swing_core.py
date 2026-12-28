@@ -3,7 +3,7 @@
 규칙은 2021-06 ~ 2024-06 실제 주가에서 고르고, 고를 때 쓰지 않은 2024-07 ~ 2026-12로 채점했다.
 신호는 장 마감 후에 나오므로 매수는 항상 '다음 거래일 시가'로 계산한다."""
 import concurrent.futures as cf
-import json, os, time
+import json, math, os, time
 from datetime import datetime, timedelta
 import FinanceDataReader as fdr
 import pandas as pd
@@ -170,11 +170,15 @@ def scan(progress=None):
         plans = [p for p in o["plans"] if p["avg"] > 0] if o else []
         if plans:
             best = max(plans, key=lambda p: (p["win"], p["avg"]))
+            vr = float(r["Vol_Ratio"]) if pd.notna(r["Vol_Ratio"]) else 0.0
+            rg = float(r["Range20"]) if pd.notna(r["Range20"]) else 0.0
             picks.append({"date": f"{today:%Y-%m-%d}", "code": c, "name": names[c], "close": int(r["Close"]),
                           "verdict": "분할매수 관점" if best["good"] else "관망", "amt": float(r["Amt20"]),
+                          "vol_ratio": vr if math.isfinite(vr) else 0.0,
+                          "range20": rg if math.isfinite(rg) else 0.0,
                           **{k: best[k] for k in ("win", "avg", "n", "hold", "tp", "sl", "target", "stop")}})
-    # 비슷한 상태의 종목은 승률이 같으므로, 같으면 거래대금이 큰 순
-    picks.sort(key=lambda p: (-p["win"], -p["avg"], -p["amt"]))
+    # 비슷한 상태의 종목은 승률이 같으므로, 같으면 거래량이 20일 평균보다 많이 터졌고 변동성이 큰 순
+    picks.sort(key=lambda p: (-p["win"], -p["avg"], -p["vol_ratio"], -p["range20"]))
     return f"{today:%Y-%m-%d}", picks[:TOP]
 
 def load_records():

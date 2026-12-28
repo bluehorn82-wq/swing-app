@@ -47,6 +47,36 @@ def summarize_news(stock_name):
 
 MEDAL = ["🥇", "🥈", "🥉"]
 
+# 복원한 예전 스윙 검색기(legacy_scanner) 결과를 같은 텔레그램 메시지 아래쪽에 함께 보낸다.
+LEGACY_SCAN_COUNT = 50
+LEGACY_MIN_WIN_RATE = 60
+LEGACY_TOP = 3
+
+def _fmt_metric(value, pattern):
+    return "-" if value is None else pattern.format(value)
+
+def legacy_section():
+    """예전(12월 26일 개편 전) 스윙 검색기 결과. 조회가 실패해도 기존 알림은 계속 보낸다."""
+    header = "🕰️ 기존 스윙 검색기 (12월 26일 개편 전 방식)"
+    try:
+        import legacy_scanner as legacy
+        cands, meta = legacy.scan_candidates(scan_count=LEGACY_SCAN_COUNT, min_win_rate=LEGACY_MIN_WIN_RATE)
+        if not cands:
+            return [header, "조건 만족 종목 없음"]
+        top = cands[:LEGACY_TOP]
+        day = top[0].get("date", "")
+        alt = "" if meta.get("universe_label") == "거래대금" else f" · 종목목록 대체({meta.get('universe_label', '목록')}순)"
+        out = [f"{header} TOP {len(top)}" + (f" ({day} 기준)" if day else "") + alt]
+        for i, c in enumerate(top, 1):
+            out.append(f"{i}. {c['name']} ({c['code']}) {c['price']:,}원 · 과거승률 {c['과거승률(%)']}% (2년 {c['2년누적(%)']:+.1f}%) · 차트 {c['차트점수']}점")
+            out.append("   " + f"거래량 {_fmt_metric(c.get('vol_ratio'), '{:.0f}%')} · 20일선 {_fmt_metric(c.get('ma20_gap'), '{:+.1f}%')} · 52주고가 {_fmt_metric(c.get('near_high'), '{:.1f}%')}"
+                       + f" · {c['최적보유일']} {c['익절손절']} · {c['전략']}")
+        out.append("ℹ️ 예전 승률은 종목마다 144개 설정 중 가장 좋았던 값이라 실제보다 높습니다(다음 날 시가 매수 기준 실제 승률 36.8%).")
+        return out
+    except Exception as e:
+        print(f"[기존 검색기 실패] {str(e)[:120]}", flush=True)
+        return [header, "(기존 검색기 조회 실패)"]
+
 def kst_now():
     return datetime.now(timezone(timedelta(hours=9)))
 
@@ -106,6 +136,10 @@ def main():
             lines.append(f"   🔗 {link}")
         lines.append("")
         time.sleep(1.5)
+    if lines[-1] != "":
+        lines.append("")
+    lines += legacy_section()
+    lines.append("")
     if closed and not morning:
         lines.append("🔔 새로 끝난 추천")
         lines += [f"• {r['name']} ({r['date']}) {r['reason']} {r['ret']:+.2f}%" for r in closed] + [""]

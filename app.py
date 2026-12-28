@@ -9,6 +9,7 @@ require_password()
 
 import swing_core as core
 from daily_telegram import summarize_news
+import legacy_scanner
 
 OLD_HISTORY = "recommended_history.json"   # 예전 앱이 저장하던 추천 기록
 V = core.VERIFIED
@@ -208,7 +209,7 @@ st.caption("승률은 비슷했던 과거 사례의 비율이며 앞으로의 �
 stocks = get_stocks()
 sel = st.selectbox("종목 선택", stocks["Display"].tolist(), index=None, placeholder="예: 삼성전자, SK하이닉스...")
 stock = stocks[stocks["Display"] == sel].iloc[0] if sel else None
-t1, t2, t3, t4, t5 = st.tabs(["🔍 종목 확인", "📊 백테스트", "🏆 오늘의 검색", "📒 실제 성적", "💬 단톡방"])
+t1, t2, t3, t4, t5, t6 = st.tabs(["🔍 종목 확인", "📊 백테스트", "🏆 오늘의 검색", "📒 실제 성적", "💬 단톡방", "🕰️ 기존 스윙 검색"])
 with t1:
     tab_check(stock)
 with t2:
@@ -219,3 +220,5 @@ with t4:
     tab_records()
 with t5:
     tab_chat()
+with t6:
+    legacy_scanner.render_tab()
