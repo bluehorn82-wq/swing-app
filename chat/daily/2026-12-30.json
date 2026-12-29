@@ -1,0 +1,1136 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-30",
+  "updated_at": "2026-12-30T08:10:00+09:00",
+  "period": {
+    "from": "2026-12-29",
+    "to": "2026-12-30"
+  },
+  "disclaimer": "단톡방 언급 참고용 · 검증 안 됨 · 매수 근거 아님",
+  "rooms": [
+    {
+      "name": "S1 겁나빠른 경제 전문 뉴스",
+      "messages_24h": 295,
+      "topic_1line": "경제·시장 속보형 뉴스 295건 — 12/29 배당락 반등·마감 속보(코스피 5238.44 +1.93%·코스닥 761.80 +3.27%), 12/29 밤~12/30 새벽 미 10년물 5%대·비트코인·반도체 동향, 12/30 국장방향예측(코스피 1.79%↓·삼성전자 3.01%↓)·올해 마지막 거래일 전망, 외국인 삼성전자 매도·삼성SDI 매수, HJ중공업 수주·IBK기업은행 협약 등 공시, 가상자산 해킹 479건·양자내성"
+    },
+    {
+      "name": "1번_비티의 경제 읽고 통찰력 키우기(뉴스요약)",
+      "messages_24h": 13,
+      "topic_1line": "경제 요약 카드·사진 13건 — 12/29 저녁 [비티의 투자 일기] '내일 장이 끝나면 나흘간 못 팝니다'(연말 휴장·1월 일정), 12/30 [오늘의 주요 뉴스] '은행→반도체→IT, 업종 1위는 왜 해마다 바뀔까' 카드·사진 12장, 장중 메모(코스피 5238.44 마감·美 10년물 5.07%·필라델피아 반도체 1.94%↓)·사진 4장"
+    },
+    {
+      "name": "성게 주식방",
+      "messages_24h": 0,
+      "topic_1line": "12/29~12/30 새 글 없음 — 마지막 글은 12/28 아침 뉴스 다이제스트 3건·사진 5건"
+    },
+    {
+      "name": "정보 드리고4",
+      "messages_24h": 43,
+      "topic_1line": "타로·운세·시세 봇 메시지 위주 43건 — 12/29 심야 타로·운세 6건, 12/30 아침 인사·타로·운세 6건, 나스닥 주간 마감(24,936.33 -0.61%)·테슬라(TSLA 384.24)·엔비디아(NVDA 140.11) 시세 카드. 국내 종목 언급 없음"
+    }
+  ],
+  "stocks": [
+    {
+      "code": "005930",
+      "name": "삼성전자",
+      "mentions": 18,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스",
+        "1번_비티의 경제 읽고 통찰력 키우기(뉴스요약)"
+      ],
+      "tone": "bullish",
+      "summary_1line": "12/29 배당락에도 반등(장 초반 약보합→1%↑)·외국인 닷새 6,247억 원어치 순매도 후 삼성SDI로 이동 보도 → 12/30 국장방향예측 코스피 1.79%↓·삼성전자 3.01%↓, 비티 '연말 매도는 1월 복귀' 언급. HBM 수요 4년 새 35배↑·스피카 AI 에이전트·CES 2027 C랩 전시관"
+    },
+    {
+      "code": "000660",
+      "name": "SK하이닉스",
+      "mentions": 14,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스",
+        "1번_비티의 경제 읽고 통찰력 키우기(뉴스요약)"
+      ],
+      "tone": "bullish",
+      "summary_1line": "12/29 배당락에도 美 반도체 반등에 장 초반 2%↑·3%대↑(SK닉스), 피에스케이 577억 공급계약·젠슨 황 CES 메모리 협력·HBM 수요 4년 새 35배↑ 전망 → 비티 '연휴 중 미국장 두 번' 언급, 12/30 美 반도체지수 2%↓ 부담"
+    },
+    {
+      "code": "014790",
+      "name": "HL D&I",
+      "mentions": 3,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "HL D&I, 23,891,100만원·44,072,400만원 규모 공급계약(매출 대비 13.72%·25.30%)과 4407억 규모 고밀복합개발사업 신축공사 수주 공시"
+    },
+    {
+      "code": "189860",
+      "name": "서전기전",
+      "mentions": 3,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "서전기전, 138억(매출 대비 20.26%)·75억 규모 공급계약 공시, 인기검색 TOP5에도 이름 올려"
+    },
+    {
+      "code": "011150",
+      "name": "CJ씨푸드",
+      "mentions": 2,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "CJ씨푸드, 1711억 규모 상품공급 계약(매출 대비 89.0%) 공시"
+    },
+    {
+      "code": "010130",
+      "name": "고려아연",
+      "mentions": 2,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "영풍·MBK 고려아연 정기주총 감사위원 후보 공개모집, 차세대 배터리 소재 '복합동박' 개발 소식"
+    },
+    {
+      "code": "478340",
+      "name": "나라스페이스테크놀로지",
+      "mentions": 2,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "나라스페이스테크놀로지, 100억 규모 공급계약(매출 대비 75.55%)·100억 규모 우주상황인식체계 개발 계약 공시"
+    },
+    {
+      "code": "174900",
+      "name": "앱클론",
+      "mentions": 2,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bullish",
+      "summary_1line": "앱클론 \"혈액암 CAR-T, 임상 2상 평가지표 충족\"·혈액암 세포치료제 임상 성공 소식"
+    },
+    {
+      "code": "464080",
+      "name": "에스오에스랩",
+      "mentions": 2,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "에스오에스랩, 9억 규모 양자통신 라이다 장치 등 890,909,090원 규모 공급계약(매출 대비 14.64%) 공시"
+    },
+    {
+      "code": "047050",
+      "name": "포스코인터내셔널",
+      "mentions": 2,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bullish",
+      "summary_1line": "하나증권 '인니 가스전 지분 인수로 밸류체인·LNG 사업 강화' — 투자의견 '매수'"
+    },
+    {
+      "code": "272210",
+      "name": "한화시스템",
+      "mentions": 2,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "유캐스트, 한화시스템과 16억 규모 전술 기지국 개발 계약 / 인기검색 TOP5"
+    },
+    {
+      "code": "005380",
+      "name": "현대차",
+      "mentions": 2,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "현대차·LG전자 210억 담은 '여의도 큰손' 테마주 기사와 '10대 시장 중 6곳서 중국에 밀려…2~3년이 고비' 기사"
+    },
+    {
+      "code": "012630",
+      "name": "HDC",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "정몽규 HDC 회장, 부산·경남 현장경영"
+    },
+    {
+      "code": "267250",
+      "name": "HD현대",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "현대차·LG전자 210억 담은 '여의도 큰손'…HD현대는 비중 축소"
+    },
+    {
+      "code": "322000",
+      "name": "HD현대에너지솔루션",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bullish",
+      "summary_1line": "[오후시황] 태양광株 급등에 코스닥 2% 넘게 상승…HD현대에너지솔루션 26%↑"
+    },
+    {
+      "code": "329180",
+      "name": "HD현대중공업",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "[단독] 75조 투입 캐나다 군함 '몸집 키운다'…HD현대중공업 '구원투수' 나서나"
+    },
+    {
+      "code": "097230",
+      "name": "HJ중공업",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "HJ중공업, 519억 규모 공사 수주"
+    },
+    {
+      "code": "105560",
+      "name": "KB금융",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "KB금융, 건립 지원한 국민연금공단 'NPS 햇빛발전소' 준공"
+    },
+    {
+      "code": "066570",
+      "name": "LG전자",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "현대차·LG전자 210억 담은 '여의도 큰손'…HD현대는 비중 축소"
+    },
+    {
+      "code": "001080",
+      "name": "MH머트리얼즈",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "MH머트리얼즈, 中 중희토류 자석 없이 움직이는 로봇 관절 개발"
+    },
+    {
+      "code": "402340",
+      "name": "SK스퀘어",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "주가는 떨어졌지만 주주 몫은 커진다…SK스퀘어의 '반전 카드' [분석+]"
+    },
+    {
+      "code": "067160",
+      "name": "SOOP",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bearish",
+      "summary_1line": "\"SOOP, 구조적 성장 한계 직면…보수적 접근 필요\"-한국"
+    },
+    {
+      "code": "035250",
+      "name": "강원랜드",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "강원랜드, 2741억 규모 자사주 소각 결정"
+    },
+    {
+      "code": "114190",
+      "name": "강원에너지",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "강원에너지, 주권 거래정지해제 (우회상장 미해당)"
+    },
+    {
+      "code": "024110",
+      "name": "기업은행",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "IBK기업은행, 한화솔루션 '그린e안심결제시스템' 도입 협약"
+    },
+    {
+      "code": "473980",
+      "name": "노머스",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bearish",
+      "summary_1line": "[계약 해지] 노머스, 자기주식취득신탁계약해지결정"
+    },
+    {
+      "code": "486990",
+      "name": "노타",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "인기검색 TOP5에 노타 등 이름 올려"
+    },
+    {
+      "code": "332290",
+      "name": "누보",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bullish",
+      "summary_1line": "방어주 넘어 성장주로…삼양식품·누보 'K푸드' 모멘텀 기대"
+    },
+    {
+      "code": "003490",
+      "name": "대한항공",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "美 항공사 합병으로 본 대한항공의 과제"
+    },
+    {
+      "code": "039840",
+      "name": "디오",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "디오, 92억 규모 자사주 소각…2024년 이후 누적 693억원"
+    },
+    {
+      "code": "462510",
+      "name": "라메디텍",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "라메디텍-아리바이오랩, '주사 바늘 없는 백신' 개발 MOU"
+    },
+    {
+      "code": "067730",
+      "name": "로지시스",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bearish",
+      "summary_1line": "[계약 해지] 로지시스, 자기주식취득신탁계약해지결정"
+    },
+    {
+      "code": "305090",
+      "name": "마이크로디지탈",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bearish",
+      "summary_1line": "마이크로디지탈, 현 대표 등 219억 규모 횡령·배임 발생"
+    },
+    {
+      "code": "363260",
+      "name": "모비데이즈",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "유범령 모비데이즈 대표, 코리아스타트업포럼 '10년의 동행상' 수상"
+    },
+    {
+      "code": "064550",
+      "name": "바이오니아",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "인기검색 TOP5에 바이오니아 등 이름 올려"
+    },
+    {
+      "code": "083650",
+      "name": "비에이치아이",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "비에이치아이, 부울경 '대학생이 가장 일하고 싶은 기업 톱 10' 선정"
+    },
+    {
+      "code": "307870",
+      "name": "비투엔",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "비투엔, 5대 1 주식병합 결정"
+    },
+    {
+      "code": "451250",
+      "name": "삐아",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "삐아, 20억 규모 자사주 취득 신탁계약"
+    },
+    {
+      "code": "006400",
+      "name": "삼성SDI",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "외국인 닷새 동안 삼성전자 6,247억 원어치 팔아… 대신 담은 건 삼성SDI"
+    },
+    {
+      "code": "207940",
+      "name": "삼성바이오로직스",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "삼성바이오로직스, 유럽 제약사 위탁생산 계약금액 1803억 증액"
+    },
+    {
+      "code": "009150",
+      "name": "삼성전기",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bullish",
+      "summary_1line": "삼성전기 'AI서버 호황'…영업익 2조 시대 열었다"
+    },
+    {
+      "code": "029780",
+      "name": "삼성카드",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "삼성카드 '조건 없이' 해외 결제액 3.5% 할인"
+    },
+    {
+      "code": "003230",
+      "name": "삼양식품",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bullish",
+      "summary_1line": "방어주 넘어 성장주로…삼양식품·누보 'K푸드' 모멘텀 기대"
+    },
+    {
+      "code": "178320",
+      "name": "서진시스템",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bullish",
+      "summary_1line": "SK증권 'ESS 정상화·반도체 호조에 내년 고성장 기대'"
+    },
+    {
+      "code": "035890",
+      "name": "서희건설",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bearish",
+      "summary_1line": "서희건설, 2673억 규모 공급계약 해지"
+    },
+    {
+      "code": "347000",
+      "name": "센코",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "센코, 마산 디지털 통합관제센터 구축사업 우협 선정"
+    },
+    {
+      "code": "068270",
+      "name": "셀트리온",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "셀트리온 \"자가면역질환 신약 韓·美 1상 IND 제출\""
+    },
+    {
+      "code": "340810",
+      "name": "시선AI",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "시선AI, 인천공항 탑승동 AI 얼굴인식 게이트 구축 계약"
+    },
+    {
+      "code": "444530",
+      "name": "심플랫폼",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "심플랫폼, 국가과학AI연구센터 '과학 AI 랩' 구축 우협 선정"
+    },
+    {
+      "code": "261780",
+      "name": "아리바이오랩",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "라메디텍-아리바이오랩, '주사 바늘 없는 백신' 개발 MOU"
+    },
+    {
+      "code": "307180",
+      "name": "아이엘",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "위세아이텍-아이엘, 피지컬 AI 데이터 플랫폼 개발 MOU"
+    },
+    {
+      "code": "435570",
+      "name": "에르코스",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "에르코스, 루솔 '과채플랜' 신제품 출시"
+    },
+    {
+      "code": "086520",
+      "name": "에코프로",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "에코프로 \"어떤 환경에서도 흑자 내야\"…내년 전고체·반도체로 승부"
+    },
+    {
+      "code": "373200",
+      "name": "엑스플러스",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "엑스플러스, '토이 스토리' 미니 타포린백 키링 이마트 입점"
+    },
+    {
+      "code": "0091L0",
+      "name": "엔키화이트햇",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "인기검색 TOP5 1위(노타·바이오니아·한화시스템·엔키화이트햇·서전기전)"
+    },
+    {
+      "code": "170920",
+      "name": "엘티씨",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "엘티씨, 창원기전과 최대주주 변경 주식양수도 계약"
+    },
+    {
+      "code": "359410",
+      "name": "영광",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "영광, 연료전지 설비 HFP 양산 공급 계약"
+    },
+    {
+      "code": "000670",
+      "name": "영풍",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "영풍·MBK, 고려아연 정기주총 감사위원 후보 공개모집"
+    },
+    {
+      "code": "031510",
+      "name": "오스템",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "구조조정에도 건재…'임플란트 1위' 지킨 오스템[의료기기 결산⑥]"
+    },
+    {
+      "code": "226950",
+      "name": "올릭스",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bullish",
+      "summary_1line": "올릭스 \"황반변성 신약, 미국임상 2a상 IND 승인\""
+    },
+    {
+      "code": "065950",
+      "name": "웰크론",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "웰크론, 독일서 1만4000장 규모 냉감침구 수주"
+    },
+    {
+      "code": "065370",
+      "name": "위세아이텍",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "위세아이텍-아이엘, 피지컬 AI 데이터 플랫폼 개발 MOU"
+    },
+    {
+      "code": "0175C0",
+      "name": "유캐스트",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "유캐스트, 한화시스템과 16억 규모 전술 기지국 개발 계약"
+    },
+    {
+      "code": "000100",
+      "name": "유한양행",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "지아이이노베이션, 유한양행에 알레르기 신약 5035억 기술수출"
+    },
+    {
+      "code": "139480",
+      "name": "이마트",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "엑스플러스, '토이 스토리' 미니 타포린백 키링 이마트 입점"
+    },
+    {
+      "code": "0158J0",
+      "name": "제논",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bullish",
+      "summary_1line": "제논, 코스닥 상장 3거래일째 급등…공모가 4배 '껑충'"
+    },
+    {
+      "code": "225220",
+      "name": "제놀루션",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "제놀루션, 238억 규모 마곡 사옥 매각 계약"
+    },
+    {
+      "code": "446840",
+      "name": "지슨",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "지슨, 일반공모 유증 청약률 6669.85% 기록…2000억 몰려"
+    },
+    {
+      "code": "358570",
+      "name": "지아이이노베이션",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "bullish",
+      "summary_1line": "지아이이노베이션, 유한양행에 알레르기 신약 5035억 기술수출"
+    },
+    {
+      "code": "204840",
+      "name": "지엘팜텍",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "지엘팜텍 \"안구건조증 신약 태국 수출…최대 167억\""
+    },
+    {
+      "code": "192400",
+      "name": "쿠쿠홀딩스",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "쿠쿠홀딩스, 구본학 대표이사 선임…3개사 대표 겸직"
+    },
+    {
+      "code": "489480",
+      "name": "키움제11호스팩",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "키움제11호스팩, 주권 거래정지해제 (상장예비심사결과 통지(승인))"
+    },
+    {
+      "code": "323280",
+      "name": "태성",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "태성, JWMT와 글래스기판 하이브리드 에칭기 공급계약에 이어 산업용 드론 차세대 배터리 소재 상용화 실증 진입"
+    },
+    {
+      "code": "331380",
+      "name": "포커스에이아이",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "포커스에이아이, '로보월드 챌린지'서 수상…기술 경쟁력 입증"
+    },
+    {
+      "code": "039980",
+      "name": "폴라리스AI",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "폴라리스AI-SK인텔릭스, AI 웰니스 로봇 '나무엑스' 사업 협력"
+    },
+    {
+      "code": "041020",
+      "name": "폴라리스오피스",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "폴라리스오피스, 기업 내부 인증 인프라 보안 사업 확대"
+    },
+    {
+      "code": "319660",
+      "name": "피에스케이",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "피에스케이, SK하이닉스와 577억 규모 공급계약"
+    },
+    {
+      "code": "450330",
+      "name": "하스",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "하스, 66억 규모 신규 시설 투자 결정"
+    },
+    {
+      "code": "160190",
+      "name": "하이젠알앤엠",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "하이젠알앤엠, 모터 제어 서보드라이브 국제 기능안전 인증"
+    },
+    {
+      "code": "000240",
+      "name": "한국앤컴퍼니",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "한화, 연말 성금 40억원…한국앤컴퍼니·삼양 동참"
+    },
+    {
+      "code": "276730",
+      "name": "한울앤제주",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "한울앤제주 \"서울호랭이, 테니스 스타 '사발렌카' 인터뷰 등장\""
+    },
+    {
+      "code": "000880",
+      "name": "한화",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "한화, 연말 성금 40억원…한국앤컴퍼니·삼양 동참"
+    },
+    {
+      "code": "009830",
+      "name": "한화솔루션",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "IBK기업은행, 한화솔루션 '그린e안심결제시스템' 도입 협약"
+    },
+    {
+      "code": "004020",
+      "name": "현대제철",
+      "mentions": 1,
+      "rooms": [
+        "S1 겁나빠른 경제 전문 뉴스"
+      ],
+      "tone": "neutral",
+      "summary_1line": "현대제철, 'H ONE' 용접 H형강 초도 공급 개시"
+    }
+  ],
+  "keywords": [
+    {
+      "keyword": "비트코인",
+      "category": "crypto",
+      "mentions": 46,
+      "summary_1line": "12/29 4만8000달러 회복·하루 거래 첫 100만 건·김프 1.03% → 12/29 밤 반등에도 ETF 1521억원 순유출·미 10년물 5%대·메타플래닛 적립 신용카드, 12/30 뉴욕 코인시황 4만7000달러대(1.4%↓)·아침 시황 6,509만원·빗썸 마그마파이낸스 210% 급등"
+    },
+    {
+      "keyword": "가상자산 거래소",
+      "category": "crypto",
+      "mentions": 22,
+      "summary_1line": "고팍스 일부 입출금 재개, 업비트·빗썸 4분기 상장 비중 57.8%, 빗썸 마그마파이낸스 210% 급등, 코인베이스 해킹·프리미엄 역대 최장, 12/30 뉴욕 코인시황·아침 시황 거래소 동향"
+    },
+    {
+      "keyword": "이더리움",
+      "category": "crypto",
+      "mentions": 10,
+      "summary_1line": "이더리움 스테이킹 5월 이후 최대 이탈, 바이낸스 현물 매도 잔량 우위, 현물 ETF 하루 970만달러 순유출, 검증자 4만5216명 양자내성 개발망"
+    },
+    {
+      "keyword": "비트코인 현물 ETF",
+      "category": "crypto",
+      "mentions": 7,
+      "summary_1line": "주간 743만6600달러·하루 1억4134만달러·1억4780만달러 순유입, 블랙록 IBIT 3거래일 연속, 50조원 몰렸던 ETF 올해 10조원 순유출 → 12/29 반등에도 ETF 1521억원 순유출"
+    },
+    {
+      "keyword": "가상자산 재무보유 기업",
+      "category": "crypto",
+      "mentions": 6,
+      "summary_1line": "스트래티지 우선주 2억4300만달러 재매입·보유량 18만2500개 순증·양자내성 연구 진전엔 매입 중단, 재무보유 기업 105곳 중 36곳 보유량 축소, 모건스탠리 스트래티지 보유량 16%↑"
+    },
+    {
+      "keyword": "가상자산 해킹",
+      "category": "crypto",
+      "mentions": 7,
+      "summary_1line": "국정원 北 올해 코인 9조3000억원 탈취, 코인베이스 해커 크라켄·쿠코인도 노려, 잭엑스비티 협박 해킹 추적, 금융권 해킹의심 정보 공유 시범 → 12/30 가상자산 해킹 479건·피해액 90억2000만달러, 구글 성탄절 해킹·제미나이4 코드 유출"
+    },
+    {
+      "keyword": "양자내성",
+      "category": "crypto",
+      "mentions": 7,
+      "summary_1line": "비트코인 양자 공격 대응 거래정보 규격 초안, 이더리움 검증자 4만5216명 양자내성 개발망, 양자 보안·금리·AI 자금 쏠림이 반등 변수"
+    },
+    {
+      "keyword": "알트코인",
+      "category": "crypto",
+      "mentions": 4,
+      "summary_1line": "알트코인 시즌 지수 37까지 하락·비트코인 도미넌스 55.4%, 86개 중 46개 반토막, 가상자산 시총 2.2% 증가에도 혼조"
+    },
+    {
+      "keyword": "리플",
+      "category": "crypto",
+      "mentions": 5,
+      "summary_1line": "비트와이즈 성탄 주간 리플 ETF 순증분 99.1% 차지, 28일 종가 2.08% 하락, 29일 오전 0.77달러 하회·XRP 50일선"
+    },
+    {
+      "keyword": "솔라나",
+      "category": "crypto",
+      "mentions": 4,
+      "summary_1line": "토큰화 주식 보유 지갑 240만개, 게이트 예치량 자체 최고치, 밈코인 거래대금의 94.9% → 솔라나 재단 스테이블코인 전송액 6조달러 돌파"
+    },
+    {
+      "keyword": "밈코인",
+      "category": "crypto",
+      "mentions": 1,
+      "summary_1line": "밈코인 거래대금 하루 새 131% 증가…솔라나 비중 94.9%"
+    },
+    {
+      "keyword": "스테이블코인",
+      "category": "crypto",
+      "mentions": 2,
+      "summary_1line": "홍콩 스테이블코인 유통액 7억홍콩달러 밑돌아 → 솔라나 재단 스테이블코인 전송액 6조달러 돌파"
+    },
+    {
+      "keyword": "필라델피아 반도체지수",
+      "category": "overseas",
+      "mentions": 2,
+      "summary_1line": "12/24 0.90% 하락, 5% 이상 변동일 33일 → 12/29 밤 미국 10년물 5.07%에 1.94%↓"
+    },
+    {
+      "keyword": "마이크론",
+      "category": "overseas",
+      "mentions": 3,
+      "summary_1line": "12/24 1.81% 하락, 마이크론 토큰 온체인, 넷리스트 '삼성·마이크론서 15억弗 특허료 수입'"
+    },
+    {
+      "keyword": "엔비디아",
+      "category": "overseas",
+      "mentions": 4,
+      "summary_1line": "오픈AI에 맞선 엔비디아, 내년 초대형 AI 출시 → CES 네모트론 공개 계획 보도, 12/30 NVDA 140.11달러(-1.23%)·애프터장 139.93달러"
+    },
+    {
+      "keyword": "CXMT",
+      "category": "overseas",
+      "mentions": 1,
+      "summary_1line": "CXMT 中 군사기업 명단서 제외, 쿠바 공습에 반도체주 약세"
+    },
+    {
+      "keyword": "반도체",
+      "category": "macro",
+      "mentions": 23,
+      "summary_1line": "개장·오전·오후 시황과 삼전닉스 반등, HBM 수요 4년 새 35배↑, EUV 수요, 반도체 수출통제·쿠바 공습 여파 → 12/30 美반도체지수 2%↓·은행→반도체→IT 업종 순환 분석"
+    },
+    {
+      "keyword": "코스피",
+      "category": "macro",
+      "mentions": 19,
+      "summary_1line": "12/28 5100선 턱걸이 마감(1% 하락) → 12/29 배당락에도 반등, 장중 5200선 회복 후 5238.44(+1.93%) 마감 → 12/30 국장방향예측 1.79%↓·올해 마지막 거래일 '긴장'"
+    },
+    {
+      "keyword": "쿠바 공습",
+      "category": "macro",
+      "mentions": 9,
+      "summary_1line": "美 쿠바 공습 여파로 원·달러 1340원 돌파, 반도체 규제·2차전지 급등·방산주·유가 하락 등"
+    },
+    {
+      "keyword": "AI",
+      "category": "macro",
+      "mentions": 13,
+      "summary_1line": "삼성전자 DX '스피카' AI 에이전트 도입, 심플랫폼 과학 AI 랩, 폴라리스AI·위세아이텍·포커스에이아이 등 → 월가 AI 유망주 10곳·AI 투자 정점 경기침체 경고"
+    },
+    {
+      "keyword": "개인정보 유출",
+      "category": "macro",
+      "mentions": 2,
+      "summary_1line": "토스증권 997명·교보증권 992명·법무부 출입국 사이트 외국인 40만명 유출, 4대 은행·토스 759만건"
+    },
+    {
+      "keyword": "코스닥",
+      "category": "macro",
+      "mentions": 6,
+      "summary_1line": "12/28 737.70 마감 → 12/29 741.53 개장 후 761.80(+3.27%) 마감"
+    },
+    {
+      "keyword": "배당락",
+      "category": "macro",
+      "mentions": 8,
+      "summary_1line": "12/29 배당락일에도 코스피 1%대 반등·5200선 회복, 30일이 올해 마지막 거래일, 비티 '배당받을 권리 사라진 날 개인 5,248억 순매수'"
+    },
+    {
+      "keyword": "원·달러 환율",
+      "category": "macro",
+      "mentions": 2,
+      "summary_1line": "1335.8원 마감 → 1340원 돌파 → 1338.4원 출발 → 5.5원 내린 1330.3원 마감 (드리고4 환율 카드 1336.38원)"
+    },
+    {
+      "keyword": "전기차·배터리",
+      "category": "macro",
+      "mentions": 8,
+      "summary_1line": "쿠바 공습에 2차전지 급등, 태성 드론 배터리 소재 실증, 전기차 신차 4대 중 1대·포르쉐·볼보 등"
+    },
+    {
+      "keyword": "금리",
+      "category": "macro",
+      "mentions": 7,
+      "summary_1line": "고금리 파킹통장 출시, 일본 국채금리 상승, 은행권 주담대 금리 7개월 만에 하락 전환 → 美 10년물 26년 만에 5%대(5.07%), 비티 금리 상승 경고"
+    },
+    {
+      "keyword": "자사주 소각·취득",
+      "category": "macro",
+      "mentions": 5,
+      "summary_1line": "강원랜드 2741억 자사주 소각, 디오 92억·영우디에스피 12억 소각, 삐아 취득 신탁, 로지시스·노머스 해지"
+    },
+    {
+      "keyword": "공급계약·수주",
+      "category": "macro",
+      "mentions": 12,
+      "summary_1line": "HL D&I·서전기전·CJ씨푸드·에스오에스랩·나라스페이스·태성 등 잇단 공급계약·수주 공시 → HJ중공업 519억 규모 공사 수주, 에스텍시스템·삼성전자 MOU"
+    },
+    {
+      "keyword": "보안",
+      "category": "macro",
+      "mentions": 3,
+      "summary_1line": "교보증권 유출 보안 조치, 양자 보안, 안랩 등 보안주, 폴라리스오피스 보안 사업 확대"
+    },
+    {
+      "keyword": "국민성장펀드",
+      "category": "macro",
+      "mentions": 3,
+      "summary_1line": "첫해 35조 공급·올해 지원 결정 34조7000억원, 지원 대상을 우주항공·양자까지 확대"
+    },
+    {
+      "keyword": "신약·임상",
+      "category": "macro",
+      "mentions": 6,
+      "summary_1line": "앱클론 CAR-T 임상 2상 평가지표 충족, 지아이이노베이션 5035억 기술수출, 셀트리온 1상 IND, 올릭스 2a상 IND"
+    },
+    {
+      "keyword": "트럼프·수출통제",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "美 반도체 수출통제에 코스피 1% 하락, 트럼프 관세·쿠바 공습이 반도체·환율에 영향"
+    },
+    {
+      "keyword": "금·은",
+      "category": "macro",
+      "mentions": 3,
+      "summary_1line": "국제 금 현물 3600달러선 돌파(장중 0.22%↑), 은값 온스당 42.135달러, 금 옵션 풋 우세"
+    },
+    {
+      "keyword": "우주항공",
+      "category": "macro",
+      "mentions": 4,
+      "summary_1line": "국민성장펀드 지원 대상 확대, 나라스페이스 우주상황인식체계 계약, 대한항공 과제"
+    },
+    {
+      "keyword": "로봇",
+      "category": "macro",
+      "mentions": 3,
+      "summary_1line": "폴라리스AI AI 웰니스 로봇, MH머트리얼즈 로봇 관절, 광양주식 로봇 부품"
+    },
+    {
+      "keyword": "방산",
+      "category": "macro",
+      "mentions": 2,
+      "summary_1line": "쿠바 공습에도 방산·정유株 상승 제한적, 쿠바 공습에 방산주 담았다간"
+    },
+    {
+      "keyword": "원유·유가",
+      "category": "macro",
+      "mentions": 2,
+      "summary_1line": "쿠바 공습에 유가 하락·항공株↑, 산업부 연말·연초 원유 도입물량 90% 확보"
+    },
+    {
+      "keyword": "최대주주 변경",
+      "category": "macro",
+      "mentions": 2,
+      "summary_1line": "엘티씨·원, 최대주주 변경 주식양수도 계약"
+    },
+    {
+      "keyword": "주식병합·유증",
+      "category": "macro",
+      "mentions": 2,
+      "summary_1line": "지슨 유증 청약률 6669.85%(2000억 몰려), 비투엔 5대 1 주식병합"
+    },
+    {
+      "keyword": "희토류",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "美 반도체 수출통제에 삼전닉스는 울고 희토류주는 웃었다, MH머트리얼즈 중희토류 자석 없는 로봇 관절"
+    },
+    {
+      "keyword": "해운·운임",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "4년 만에 최고치로 치솟은 해운 운임…수출기업 불똥"
+    },
+    {
+      "keyword": "ESS",
+      "category": "macro",
+      "mentions": 1,
+      "summary_1line": "서진시스템, ESS 정상화·반도체 호조에 내년 고성장 기대(SK증권)"
+    },
+    {
+      "keyword": "LNG·가스전",
+      "category": "macro",
+      "mentions": 2,
+      "summary_1line": "포스코인터내셔널, 인니 가스전 인수로 LNG 사업 강화"
+    }
+  ]
+}
