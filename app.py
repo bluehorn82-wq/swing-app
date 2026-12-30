@@ -57,6 +57,19 @@ def fmt_pct(v):
     f = _finite(v)
     return "-" if f is None else f"{f:+.2f}%"
 
+def fmt_signal(v):
+    """Signal 점수(검색 조건 4개 중 맞은 개수)를 '3/4' 꼴로. 예전 기록처럼 값이 없으면 '-'."""
+    f = _finite(v)
+    return "-" if f is None else f"{int(round(f))}/4"
+
+def fmt_level(v, scale=1, digits=0):
+    f = _finite(v)
+    return "-" if f is None else f"{f * scale:.{digits}f}%"
+
+VERDICT_NOTE = ("'관망'은 과거 승률표(win_table.json)의 엄격 기준(두 기간 모두 평균 > 0, 같은 날 전체보다 높음, t ≥ 2)을 "
+                "통과한 구간이 없어서 붙습니다. Signal 점수는 검색 조건 4개(주가>20일선, 20일선>60일선, 52주 고가 95% 이상, "
+                "거래량 150% 이상) 중 맞은 개수이고 매수 신호가 아닙니다.")
+
 @st.cache_data(ttl=300)
 def latest_closes(codes):
     """종목코드 → (최근 종가, 기준일). 종목별 실패는 (None, '')로 두고 계속 진행한다."""
@@ -136,7 +149,8 @@ def show_outlook(o, price):
         st.write(f"**{p['name']}** ({p['hold']}거래일 안에 {p['target']:,}원 +{p['tp']}% / 손절 {p['stop']:,}원 -{p['sl']}%)  \n"
                  f"승률 약 **{p['win']}%** · 거래당 평균 **{p['avg']:+.2f}%** · 비슷한 과거 사례 {p['n']:,}건")
     if o["verdict"] == "관망":
-        st.caption("관망인 이유: 비슷한 상태에서 산 결과가 비용을 빼면 꾸준히 이익이라는 증거가 없었습니다.")
+        st.caption("관망인 이유: 비슷한 상태에서 산 결과가 비용을 빼면 꾸준히 이익이라는 증거가 없었고, "
+                   "과거 승률표(win_table.json)의 엄격 기준을 통과한 구간이 아직 없습니다.")
     st.caption(f"{core.WIN['기간']} 실제 주가 기준이며 앞으로의 확률이 아닙니다. 다른 기간에서는 평균 4~6%p 어긋났습니다. 승률이 높아도 평균이 마이너스면 오래 할수록 손해입니다.")
 
 @st.cache_data(ttl=600)
@@ -169,7 +183,7 @@ def tab_check(stock):
     for text, ok in checks:
         st.write(("✅ " if ok else "⬜ ") + text)
     passed = sum(bool(ok) for _, ok in checks)
-    st.info(f"조건 4개 중 {passed}개 충족. 오를 확률이 아니라 검색 조건에 맞는지만 보여줍니다.")
+    st.info(f"Signal {passed}/4 — 검색 조건 4개 중 {passed}개 충족. 오를 확률이 아니라 검색 조건에 맞는지만 보여줍니다.")
     st.line_chart(df[["Close", "MA20", "MA60"]].tail(120))
     news, link = summarize_news(stock["Name"])
     st.write(f"📰 {news}")
@@ -199,7 +213,8 @@ def tab_backtest(stock):
         "entry_date": "매수일", "entry": "매수가", "exit_date": "매도일", "exit": "매도가", "reason": "사유", "ret": "수익률(%)"}), use_container_width=True)
 
 def tab_scan():
-    st.caption("시총 상위 500 중 거래대금 상위 100종목에서, 비슷한 상태의 과거 승률이 높은 순으로 최대 3개를 고릅니다. 텔레그램 알림과 같은 규칙입니다.")
+    st.caption("시총 상위 500 중 거래대금 상위 100종목에서, 비슷한 상태의 과거 승률이 높은 순으로 최대 3개를 고릅니다. 텔레그램 알림과 같은 규칙입니다. "
+               "Signal 점수는 검색 조건 4개 중 맞은 개수입니다.")
     if st.button("🔥 승률 높은 종목 찾기 (2~3분)", type="primary", use_container_width=True):
         bar = st.progress(0.0)
         st.session_state["scan"] = core.scan(bar.progress)
@@ -208,8 +223,12 @@ def tab_scan():
         day, picks = st.session_state["scan"]
         st.subheader(f"{day} 종가 기준 {len(picks)}종목")
         for p in picks:
-            st.write(f"**{p['name']}** ({p['code']}) {p['close']:,}원  \n👉 과거 승률 약 **{p['win']}%** · **{p['verdict']}**  \n"
-                     f"{p['hold']}거래일 안 목표 {p['target']:,}원(+{p['tp']}%) / 손절 {p['stop']:,}원(-{p['sl']}%) · 거래당 평균 {p['avg']:+.2f}%")
+            st.write(f"**{p['name']}** ({p['code']}) {p['close']:,}원  \n"
+                     f"👉 과거 승률 약 **{p['win']}%** · **{p['verdict']}** · Signal **{fmt_signal(p.get('signal'))}**  \n"
+                     f"{p['hold']}거래일 안 목표 {p['target']:,}원(+{p['tp']}%) / 손절 {p['stop']:,}원(-{p['sl']}%) · 거래당 평균 {p['avg']:+.2f}%  \n"
+                     f"거래량 {fmt_level(p.get('vol_ratio'))} (20일 평균 대비) · 20일 변동폭 {fmt_level(p.get('range20'), 100, 1)}")
+        if picks and any(p.get("verdict") == "관망" for p in picks):
+            st.caption(VERDICT_NOTE)
         if not picks:
             st.info("오늘은 보낼 만한 종목이 없습니다.")
 
@@ -242,7 +261,8 @@ def tab_records():
             rows.append({
                 "추천일": r.get("date", ""), "종목": r.get("name", ""), "코드": code,
                 "추천가": fmt_won(rec_price), "현재가": fmt_won(cur), "수익률(%)": fmt_pct(chg),
-                "상태": r.get("status", ""), "매수가": fmt_won(r.get("entry")), "매도가": fmt_won(r.get("exit")),
+                "상태": r.get("status", ""), "Signal": fmt_signal(r.get("signal")),
+                "매수가": fmt_won(r.get("entry")), "매도가": fmt_won(r.get("exit")),
                 "사유": r.get("reason", "") or "", "종료 수익률(%)": fmt_pct(r.get("ret")),
                 "같은 기간 코스피(%)": fmt_pct(r.get("kospi")), "chg": chg, "price_date": pdate,
             })
@@ -250,7 +270,8 @@ def tab_records():
         if s["n"]:
             show_perf_summary(s)
         st.caption("현재가는 최근 종가이고, 수익률(%) = (현재가 − 추천가) ÷ 추천가 × 100(거래 비용 미반영)입니다. "
-                   "종료 수익률(%)은 다음 거래일 시가 매수·거래 비용 0.35%를 뺀 결과입니다.")
+                   "종료 수익률(%)은 다음 거래일 시가 매수·거래 비용 0.35%를 뺀 결과입니다. "
+                   "Signal은 검색 조건 4개 중 맞은 개수(4/4가 조건 전체 충족)이고, 이 기능 이전 기록은 '-'입니다.")
         table = pd.DataFrame([{k: v for k, v in r.items() if k not in ("chg", "price_date")} for r in rows])
         st.dataframe(table.iloc[::-1], use_container_width=True, hide_index=True)
     if old:

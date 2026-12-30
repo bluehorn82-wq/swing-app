@@ -1,4 +1,4 @@
-import os, time
+import math, os, time
 from datetime import datetime, timedelta, timezone
 import urllib.request, urllib.parse
 import xml.etree.ElementTree as ET
@@ -54,6 +54,38 @@ LEGACY_TOP = 3
 
 def _fmt_metric(value, pattern):
     return "-" if value is None else pattern.format(value)
+
+def _fmt_signal(value):
+    """Signal 점수(검색 조건 4개 중 맞은 개수)를 '3/4' 꼴로. 값이 없으면 '-'."""
+    try:
+        return f"{int(value)}/4"
+    except (TypeError, ValueError):
+        return "-"
+
+def _fmt_level(value, scale=1, digits=0):
+    try:
+        f = float(value) * scale
+    except (TypeError, ValueError):
+        return "-"
+    return f"{f:.{digits}f}%" if math.isfinite(f) else "-"
+
+def pick_lines(i, p, news="", check="", link=""):
+    """종목 하나의 텔레그램 줄 묶음. Signal 점수·거래량·변동성을 함께 보여 준다."""
+    out = [f"{MEDAL[i]} {p['name']} ({p['code']}) {p['close']:,}원",
+           f"👉 과거 승률 약 {p['win']}% · {p['verdict']} · Signal {_fmt_signal(p.get('signal'))}",
+           f"   {p['hold']}거래일 안 목표 {p['target']:,}원(+{p['tp']}%) / 손절 {p['stop']:,}원(-{p['sl']}%)",
+           f"   비슷한 사례 {p['n']:,}건, 거래당 평균 {p['avg']:+.2f}%",
+           f"   📊 거래량 {_fmt_level(p.get('vol_ratio'))} (20일 평균 대비) · 20일 변동폭 {_fmt_level(p.get('range20'), 100, 1)}",
+           f"   📰 {news}"]
+    if check:
+        out.append("   " + check)
+    if link:
+        out.append(f"   🔗 {link}")
+    return out
+
+VERDICT_NOTE = ("ℹ️ '관망'은 과거 승률표(win_table.json)의 엄격 기준(두 기간 모두 평균 > 0, 같은 날 전체보다 높음, t ≥ 2)을 "
+                "통과한 구간이 없어서 붙습니다. Signal 점수는 검색 조건 4개(주가>20일선, 20일선>60일선, 52주 고가 95% 이상, "
+                "거래량 150% 이상) 중 맞은 개수이고 매수 신호가 아닙니다.")
 
 def legacy_section():
     """예전(12월 26일 개편 전) 스윙 검색기 결과. 조회가 실패해도 기존 알림은 계속 보낸다."""
@@ -128,12 +160,7 @@ def main():
         lines += ["오늘은 보낼 만한 종목이 없습니다. (관망)", ""]
     for i, p in enumerate(picks):
         news, link = summarize_news(p["name"])
-        lines += [f"{MEDAL[i]} {p['name']} ({p['code']}) {p['close']:,}원", f"👉 과거 승률 약 {p['win']}% · {p['verdict']}",
-                  f"   {p['hold']}거래일 안 목표 {p['target']:,}원(+{p['tp']}%) / 손절 {p['stop']:,}원(-{p['sl']}%)",
-                  f"   비슷한 사례 {p['n']:,}건, 거래당 평균 {p['avg']:+.2f}%", f"   📰 {news}",
-                  "   " + crosscheck(p["name"], news, LAST_TITLES.get(p["name"], []))]
-        if link:
-            lines.append(f"   🔗 {link}")
+        lines += pick_lines(i, p, news, crosscheck(p["name"], news, LAST_TITLES.get(p["name"], [])), link)
         lines.append("")
         time.sleep(1.5)
     if lines[-1] != "":
@@ -146,6 +173,8 @@ def main():
     s = core.summary(records)
     if s:
         lines.append(f"📒 실제 성적: {s['건수']}건 · 승률 {s['승률']}% · 평균 {s['평균']:+.2f}%" + (f" (같은 기간 코스피 {s['코스피']:+.2f}%)" if s.get("코스피") is not None else ""))
+    if any(p.get("verdict") == "관망" for p in picks):
+        lines.append(VERDICT_NOTE)
     lines.append("ℹ️ 비슷했던 과거 사례의 비율이지 앞으로의 확률이 아닙니다. '관망'은 사도 유리하다는 증거가 없다는 뜻입니다.")
     send_telegram("\n".join(lines))
 

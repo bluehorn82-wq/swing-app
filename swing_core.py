@@ -94,6 +94,17 @@ def add_signals(df):
     df["Signal"] = (c > df["MA20"]) & (df["MA20"] > df["MA60"]) & (df["Near_High"] >= 95) & (df["Vol_Ratio"] >= 150)
     return df
 
+def signal_score(row):
+    """검색 조건(Signal) 4개 중 맞은 개수 (0~4). 4/4면 Signal 조건 전체 충족.
+    조건: 주가 > 20일선, 20일선 > 60일선, 52주 고가의 95% 이상, 거래량이 20일 평균의 150% 이상"""
+    close, ma20, ma60 = row["Close"], row["MA20"], row["MA60"]
+    near, vol = row["Near_High"], row["Vol_Ratio"]
+    checks = [pd.notna(close) and pd.notna(ma20) and close > ma20,
+              pd.notna(ma20) and pd.notna(ma60) and ma20 > ma60,
+              pd.notna(near) and near >= 95,
+              pd.notna(vol) and vol >= 150]
+    return sum(bool(x) for x in checks)
+
 def simulate(df, i, hold=HOLD, tp=TP, sl=SL):
     """i번째 날 신호 → 다음 거래일 시가 매수. 같은 날 익절/손절이 겹치면 손절로 본다."""
     n = len(df)
@@ -174,6 +185,7 @@ def scan(progress=None):
             rg = float(r["Range20"]) if pd.notna(r["Range20"]) else 0.0
             picks.append({"date": f"{today:%Y-%m-%d}", "code": c, "name": names[c], "close": int(r["Close"]),
                           "verdict": "분할매수 관점" if best["good"] else "관망", "amt": float(r["Amt20"]),
+                          "signal": signal_score(r),
                           "vol_ratio": vr if math.isfinite(vr) else 0.0,
                           "range20": rg if math.isfinite(rg) else 0.0,
                           **{k: best[k] for k in ("win", "avg", "n", "hold", "tp", "sl", "target", "stop")}})
